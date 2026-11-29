@@ -64,7 +64,7 @@ export async function saveSettingsAction(_: StaffFormState, form: FormData): Pro
   return { ok: "Saved. The booking site uses the new settings straight away; the website within the hour." };
 }
 
-// Change #63: the account drop-ins pay into by QR (managers).
+// Change #64: the account drop-ins pay into by QR (managers).
 export async function savePayDetailsAction(_: StaffFormState, form: FormData): Promise<StaffFormState> {
   const bin = str(form, "bankBin");
   const bank = BANKS.find((b) => b.bin === bin);

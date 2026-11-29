@@ -224,7 +224,7 @@ export const supabaseStaff: StaffApi = {
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("contact_list");
     check(error);
-    // Change #63: who says they've paid by QR (not part of the contact_list function).
+    // Change #64: who says they've paid by QR (not part of the contact_list function).
     const ids = (data as Array<Record<string, unknown>>).map((r) => r.booking_id as string);
     const saidAt = await saysPaidAt(supabase, ids);
     return (data as Array<Record<string, unknown>>).map((r) => ({

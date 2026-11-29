@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { sayPaidAction } from "@/lib/actions/booking";
 
-// Change #63: after booking a drop-in, ask them to confirm it by paying now by QR (VietQR, amount and reference
+// Change #64: after booking a drop-in, ask them to confirm it by paying now by QR (VietQR, amount and reference
 // filled in). No QR or Vietnamese bank account: no worries, cash on the day. "I've paid" flags the booking for staff,
 // who check the bank and record the payment as before.
 

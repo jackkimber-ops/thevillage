@@ -7,7 +7,7 @@ import { account, data } from "@/lib/data";
 import { requireCustomer } from "@/lib/guard";
 import { formatDayLong, formatTimeRange, vnDateKey, nowMs } from "@/lib/time";
 
-// Change #63: pay an unpaid drop-in by QR, from My bookings.
+// Change #64: pay an unpaid drop-in by QR, from My bookings.
 export default async function PayPage({ params, searchParams }: PageProps<"/bookings/[id]/pay">) {
   const { id } = await params;
   const sp = await searchParams;

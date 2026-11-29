@@ -1,4 +1,4 @@
--- Pay a drop-in in advance by QR (Jack, 29 Nov; change #63).
+-- Pay a drop-in in advance by QR (Jack, 29 Nov; change #64).
 -- Late dropouts were mostly pay-on-the-day bookings, which cost nothing to drop. After booking a drop-in, the customer
 -- is asked to confirm it by paying now: the booking site shows a VietQR code for the studio's bank account with the
 -- amount and a reference already filled in. People without a Vietnamese bank account can say so and pay cash on the day.

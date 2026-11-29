@@ -13,7 +13,7 @@ export default async function GuestBookedPage({ searchParams }: PageProps<"/book
   const locale = await getLocale();
   const s = typeof sp.session === "string" ? await data().session(sp.session, locale) : null;
   const email = typeof sp.email === "string" ? sp.email : "";
-  // Change #63: the guest's unpaid drop-in, so they can pay now by QR.
+  // Change #64: the guest's unpaid drop-in, so they can pay now by QR.
   const [settings, toPay] = await Promise.all([
     data().settings(),
     typeof sp.booking === "string" ? account().guestBookingToPay(sp.booking) : Promise.resolve(null),

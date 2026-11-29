@@ -263,7 +263,7 @@ test("change #45: the terms and privacy policy, in English and Vietnamese, with 
   await expect(page.getByText(/2 năm kể từ lần bạn đến gần nhất/)).toBeVisible();
 });
 
-test("change #63: an Open Play drop-in as a guest is asked to pay 150,000 by QR too", async ({ page }) => {
+test("change #64: an Open Play drop-in as a guest is asked to pay 150,000 by QR too", async ({ page }) => {
   await page.goto("/classes?filter=open-play");
   const thisWeek = await page.locator(".stepper strong").textContent();
   await page.getByRole("link", { name: "Next week", exact: true }).click();
@@ -285,7 +285,7 @@ test("change #63: an Open Play drop-in as a guest is asked to pay 150,000 by QR 
   await expect(page.getByRole("img", { name: /QR code to pay 150,000 ₫ to Vietcombank/ })).toBeVisible();
 });
 
-test("change #63: after booking a drop-in, pay now by QR, or cash on the day; staff see 'says paid by QR'", async ({ page, browser }) => {
+test("change #64: after booking a drop-in, pay now by QR, or cash on the day; staff see 'says paid by QR'", async ({ page, browser }) => {
   const name = `QR ${Date.now()}`;
   await page.goto("/classes?filter=classes");
   const thisWeek = await page.locator(".stepper strong").textContent();

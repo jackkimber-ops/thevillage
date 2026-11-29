@@ -5,7 +5,7 @@ import { payByQr } from "@/lib/pay";
 import { formatDayShort, vnDateKey } from "@/lib/time";
 import type { PayTo } from "@/lib/vietqr";
 
-/** Change #63: "confirm your booking by paying now" for an unpaid drop-in. Nothing shows when the studio has no QR set up. */
+/** Change #64: "confirm your booking by paying now" for an unpaid drop-in. Nothing shows when the studio has no QR set up. */
 export async function PayCard(p: {
   payTo: PayTo | null;
   booking: { id: string; amountDueVnd: number; startsAt: string; saysPaidAt: string | null };

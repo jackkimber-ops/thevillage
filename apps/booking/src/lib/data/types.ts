@@ -22,7 +22,7 @@ export interface StudioSettings {
   hireMaxGroup: number;
   /** Show places left once this few remain (0 = never, only "Full"). */
   placesHintAt: number;
-  /** Change #63: the bank account drop-ins can pay into by QR before the day; null = no QR (pay on the day only). */
+  /** Change #64: the bank account drop-ins can pay into by QR before the day; null = no QR (pay on the day only). */
   payTo: PayTo | null;
 }
 
@@ -123,11 +123,11 @@ export interface MyBooking {
   unpaid: boolean;
   amountDueVnd: number;
   freeTrial: boolean;
-  /** Change #63: when they tapped "I've paid" (staff still check the bank). */
+  /** Change #64: when they tapped "I've paid" (staff still check the bank). */
   saysPaidAt: string | null;
 }
 
-/** Change #63: a guest's unpaid booking, for paying by QR from their confirmation page. */
+/** Change #64: a guest's unpaid booking, for paying by QR from their confirmation page. */
 export interface BookingToPay {
   id: string;
   title: string;
@@ -186,9 +186,9 @@ export interface Account {
   book(sessionId: string, childIds: string[], parents: number): Promise<string>;
   cancel(bookingId: string): Promise<BookingStatus>;
   guestBook(d: GuestDetails): Promise<string>;
-  /** Change #63: "I've paid" on the customer's own unpaid upcoming booking. */
+  /** Change #64: "I've paid" on the customer's own unpaid upcoming booking. */
   sayPaid(bookingId: string): Promise<void>;
-  /** Change #63: a guest's unpaid upcoming booking, found by its id (from their own confirmation page). */
+  /** Change #64: a guest's unpaid upcoming booking, found by its id (from their own confirmation page). */
   guestBookingToPay(bookingId: string): Promise<BookingToPay | null>;
   guestSayPaid(bookingId: string): Promise<void>;
   packsOnSale(): Promise<PackOnSale[]>;

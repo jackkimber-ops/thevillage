@@ -24,7 +24,7 @@ export default async function BookedPage({ params, searchParams }: PageProps<"/b
   if (!b) notFound();
   const cutoff = cancelCutoff(b.session.startsAt, settings.cancelCutoffTime);
   const who = [t("you"), ...b.childNames].join(" + ");
-  // Change #63: an unpaid drop-in is asked to pay now by QR (when the studio has set up its account).
+  // Change #64: an unpaid drop-in is asked to pay now by QR (when the studio has set up its account).
   const payNow = b.unpaid && b.status === "booked" && settings.payTo !== null && new Date(b.session.endsAt).getTime() > nowMs();
   return (
     <div className="page">

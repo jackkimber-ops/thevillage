@@ -370,7 +370,7 @@ a { color: var(--forrest-deep); }
 .add-cal-compact .small-link { padding: 4px 0; font-size: 13px; }
 .session-hint { margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--coral-deep); }
 
-/* Change #63: pay a drop-in by QR */
+/* Change #64: pay a drop-in by QR */
 .pay-card { display: flex; flex-direction: column; gap: 10px; }
 .pay-qr { align-self: center; width: 240px; height: 240px; border-radius: 12px; background: #fff; image-rendering: pixelated; }
 .pay-details { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; font-size: 15px; }

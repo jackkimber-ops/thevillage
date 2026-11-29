@@ -5,7 +5,7 @@ import { savePayDetailsAction } from "@/lib/actions/staff";
 import { BANKS, type PayTo } from "@/lib/vietqr";
 import { StaffFormError } from "./StaffFormError";
 
-// Change #63: the bank account the booking site's QR pays into. Empty account number = no QR (pay on the day only).
+// Change #64: the bank account the booking site's QR pays into. Empty account number = no QR (pay on the day only).
 export function PayToForm({ payTo }: { payTo: PayTo | null }) {
   const [state, action, pending] = useActionState(savePayDetailsAction, undefined);
   return (

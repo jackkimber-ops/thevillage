@@ -75,7 +75,7 @@ export type DemoBooking = {
   amountDueVnd: number;
   freeTrial: boolean;
   firstBooking: boolean;
-  /** Change #63: "I've paid" tapped (staff still check the bank). */
+  /** Change #64: "I've paid" tapped (staff still check the bank). */
   saysPaidAt?: string | null;
   contacted: { at: string; by: string; way: ContactWay } | null;
   createdAt: string;

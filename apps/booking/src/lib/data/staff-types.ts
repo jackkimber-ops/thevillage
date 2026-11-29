@@ -103,7 +103,7 @@ export interface ContactItem {
   /** Unanswered tries so far, and the last one. */
   tries: number;
   lastTry: { at: string; by: string | null; way: ContactWay } | null;
-  /** Change #63: "I've paid" by QR, not yet checked. */
+  /** Change #64: "I've paid" by QR, not yet checked. */
   saysPaidAt: string | null;
 }
 
@@ -148,7 +148,7 @@ export interface RosterRow {
   packName: string | null;
   freeTrial: boolean;
   firstBooking: boolean;
-  /** Change #63: the customer tapped "I've paid" after paying by QR (check the bank, then record it). */
+  /** Change #64: the customer tapped "I've paid" after paying by QR (check the bank, then record it). */
   saysPaidAt: string | null;
 }
 
@@ -292,7 +292,7 @@ export interface StaffApi {
   // M9 Studio settings (managers).
   editableSettings(): Promise<EditableSettings>;
   saveSettings(s: EditableSettings): Promise<void>;
-  /** Change #63: the bank account drop-ins pay into by QR; empty account number = QR off. */
+  /** Change #64: the bank account drop-ins pay into by QR; empty account number = QR off. */
   savePayDetails(p: { bankBin: string; bankName: string; accountNumber: string; accountName: string }): Promise<void>;
 
   // S2 Staff page (managers): add staff by email (a login is made if they have none), change or switch off.

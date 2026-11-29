@@ -129,7 +129,7 @@ export const demoAccount: Account = {
   },
 };
 
-/** An unpaid, not yet finished booking that can still be paid by QR (change #63). */
+/** An unpaid, not yet finished booking that can still be paid by QR (change #64). */
 function payable(bookingId: string) {
   const b = store.bookings.find((x) => x.id === bookingId);
   if (!b || !b.unpaid || b.paid || b.status !== "booked") return null;

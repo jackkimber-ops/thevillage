@@ -15,7 +15,7 @@ type Props = {
   packs: Array<{ name: string; remaining: number; lastDay: string }>;
   dropIn: string | null;
   dropInVnd: number | null;
-  /** Change #63: the studio's QR is set up, so drop-ins are asked to pay now after booking. */
+  /** Change #64: the studio's QR is set up, so drop-ins are asked to pay now after booking. */
   qrSetUp?: boolean;
   cutoffText: string;
   afterCutoff: boolean;

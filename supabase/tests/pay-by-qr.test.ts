@@ -1,4 +1,4 @@
-// Change #63: pay a drop-in by QR before the day. "I've paid" only flags the booking; staff still record the payment.
+// Change #64: pay a drop-in by QR before the day. "I've paid" only flags the booking; staff still record the payment.
 import { describe, expect, it } from "vitest";
 import { inTx, PACKS } from "./db";
 

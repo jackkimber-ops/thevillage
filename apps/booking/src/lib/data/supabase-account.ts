@@ -31,7 +31,7 @@ async function myCustomerId(supabase: Client): Promise<string | null> {
 }
 
 /**
- * Change #63: when each booking's customer tapped "I've paid". Asked separately so a database without the
+ * Change #64: when each booking's customer tapped "I've paid". Asked separately so a database without the
  * migration yet just shows no QR state instead of breaking the page.
  */
 export async function saysPaidAt(supabase: Client, ids: string[]): Promise<Map<string, string>> {
@@ -231,7 +231,7 @@ export const supabaseAccount: Account = {
       .select("id, amount_due_vnd, says_paid_at, sessions!inner(title, starts_at, ends_at)")
       .eq("id", bookingId).eq("source", "guest").eq("status", "booked").eq("unpaid", true).is("paid_at", null)
       .maybeSingle();
-    if (error || !data) return null; // includes a database without change #63 yet: no QR, nothing breaks
+    if (error || !data) return null; // includes a database without change #64 yet: no QR, nothing breaks
     const s = data.sessions as unknown as { title: string; starts_at: string; ends_at: string };
     if (new Date(s.ends_at) <= new Date()) return null;
     return { id: data.id, title: s.title, startsAt: s.starts_at, endsAt: s.ends_at, amountDueVnd: Number(data.amount_due_vnd), saysPaidAt: data.says_paid_at };

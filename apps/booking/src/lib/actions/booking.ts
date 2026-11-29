@@ -76,7 +76,7 @@ export async function guestBookAction(_: FormState, form: FormData): Promise<For
   redirect(`/booked/guest?session=${encodeURIComponent(sessionId)}&email=${encodeURIComponent(email)}&booking=${encodeURIComponent(bookingId)}`);
 }
 
-/** Change #63: "I've paid" after paying a drop-in by QR. Staff still check the bank and record the payment. */
+/** Change #64: "I've paid" after paying a drop-in by QR. Staff still check the bank and record the payment. */
 export async function sayPaidAction(form: FormData) {
   const id = String(form.get("bookingId") ?? "");
   const guest = form.get("guest") === "1";
