@@ -1,3 +1,4 @@
+import { bookingClosedIn, sessionPhase } from "@/lib/session-phase";
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { DataSource, SessionDetail, StudioSettings, TimetableEntry } from "./types";
@@ -20,7 +21,8 @@ type TimetableRow = {
   type_picture_url: string | null;
 };
 
-const toEntry = (r: TimetableRow, latestBookingMs: number): TimetableEntry => ({
+type BookingRules = { latestMs: number; openPlayCloseMs: number };
+const toEntry = (r: TimetableRow, rules: BookingRules): TimetableEntry => ({
   id: r.session_id,
   sessionTypeId: r.session_type_id,
   kind: r.kind,
@@ -33,7 +35,9 @@ const toEntry = (r: TimetableRow, latestBookingMs: number): TimetableEntry => ({
   placesLeft: r.places_left,
   isFull: r.is_full,
   almostFull: r.almost_full,
-  bookingClosed: new Date(r.starts_at).getTime() - latestBookingMs < Date.now(),
+  phase: sessionPhase({ kind: r.kind, startsAt: r.starts_at, endsAt: r.ends_at }, Date.now(), rules),
+  minutesLeft: Math.max(1, Math.ceil((new Date(r.ends_at).getTime() - Date.now()) / 60000)),
+  bookingClosed: bookingClosedIn(sessionPhase({ kind: r.kind, startsAt: r.starts_at, endsAt: r.ends_at }, Date.now(), rules)),
   typeName: r.type_name,
   colour: r.type_colour,
   pictureUrl: r.type_picture_url,
@@ -53,10 +57,13 @@ function intervalMs(interval: string): number {
   return ((days ? Number(days[1]) * 24 : 0) * 3600 + (hms ? Number(hms[1]) * 3600 + Number(hms[2]) * 60 + Number(hms[3]) : 0)) * 1000;
 }
 
-/** How long before the start online booking closes (studio settings, 1 hour at launch). */
-async function latestBookingMs(supabase: Awaited<ReturnType<typeof createClient>>): Promise<number> {
-  const { data } = await supabase.from("studio_settings").select("latest_booking").single();
-  return data ? intervalMs(String(data.latest_booking)) : 3600_000;
+/** When online booking closes (studio settings): classes this long before the start (1 hour), Open Play this long before the end (30 minutes). */
+async function bookingRules(supabase: Awaited<ReturnType<typeof createClient>>): Promise<BookingRules> {
+  const { data } = await supabase.from("studio_settings").select("latest_booking, open_play_close_before_end").single();
+  return {
+    latestMs: data ? intervalMs(String(data.latest_booking)) : 3600_000,
+    openPlayCloseMs: data ? intervalMs(String(data.open_play_close_before_end)) : 1800_000,
+  };
 }
 
 export const supabaseData: DataSource = {
@@ -104,7 +111,7 @@ export const supabaseData: DataSource = {
     const supabase = await createClient();
     const [{ data, error }, latest] = await Promise.all([
       supabase.rpc("timetable", { p_from: from.toISOString(), p_to: to.toISOString() }),
-      latestBookingMs(supabase),
+      bookingRules(supabase),
     ]);
     if (error) throw error;
     return (data as TimetableRow[]).map((r) => toEntry(r, latest));
@@ -128,7 +135,7 @@ export const supabaseData: DataSource = {
       .eq("id", s.session_type_id)
       .single();
     return {
-      ...toEntry(row, await latestBookingMs(supabase)),
+      ...toEntry(row, await bookingRules(supabase)),
       tagline: (locale === "vi" ? type?.tagline_vi : null) ?? type?.tagline ?? null,
       description: (locale === "vi" ? type?.description_vi : null) ?? type?.description ?? null,
       suits: (locale === "vi" ? type?.suits_vi : null) ?? type?.suits ?? null,

@@ -116,6 +116,10 @@ a { color: var(--forrest-deep); }
 .session-title { font-weight: 600; font-size: 15.5px; }
 .session-meta { font-size: 13.5px; color: var(--muted); }
 .session-left { font-size: 13.5px; margin-top: 2px; }
+.session-status { margin-top: 2px; font-size: 13px; font-weight: 600; }
+.session-status.live { color: var(--forrest-deep); }
+.session-status.soon { color: var(--coral-deep); }
+.btn-small.btn-ghost { background: transparent; color: var(--forrest-deep); border: 1.5px solid var(--forrest-deep); }
 .full-label { font-size: 14px; font-weight: 600; color: var(--muted); padding: 0 10px; }
 /* Change list #3: already booked. Light cream with dark olive text, so it reads as done, not as an action. */
 .booked-pill { min-height: 40px; min-width: 74px; padding: 0 14px; border-radius: 20px; background: var(--sky); color: var(--forrest-deep); font: 600 15px var(--font-body), sans-serif; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }

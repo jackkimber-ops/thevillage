@@ -282,7 +282,7 @@ async function WeekGrid({ monday, today, sessions, booked, locale, from }: {
             const isBooked = booked.has(s.id);
             const label = `${s.title}, ${time}${isBooked ? `, ${t("booked")}` : s.isFull ? `, ${t("full")}` : ""}`;
             const style = { top, height: h };
-            const closed = !isBooked && (s.isFull || s.bookingClosed);
+            const closed = !isBooked && (s.isFull || (s.bookingClosed && s.phase !== "last_minute"));
             return closed ? (
               <div key={s.id} className="week-block swatch-full" style={style} aria-label={label}><span className="week-time">{time}</span><b>{s.title}</b></div>
             ) : (

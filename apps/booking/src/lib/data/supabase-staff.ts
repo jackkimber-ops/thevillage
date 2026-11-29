@@ -81,6 +81,7 @@ export const supabaseStaff: StaffApi = {
       instagramUrl: s.instagram_url, mapsUrl: s.maps_url, cancelCutoffTime: String(s.cancel_cutoff_time).slice(0, 5),
       bookingWindow: windowOf(String(s.booking_window)), latestBookingMinutes: minutesOf(String(s.latest_booking)), hireMaxGroup: s.hire_max_group, placesHintAt: s.places_hint_at,
       minSignups: s.min_signups ?? 2,
+      openPlayCloseMinutes: minutesOf(String(s.open_play_close_before_end ?? "00:30:00")),
     };
   },
 
@@ -93,6 +94,7 @@ export const supabaseStaff: StaffApi = {
       facebook_url: s.facebookUrl ?? "", instagram_url: s.instagramUrl ?? "", maps_url: s.mapsUrl ?? "",
       cancel_cutoff_time: s.cancelCutoffTime, booking_window: `${s.bookingWindow.n} ${s.bookingWindow.unit}`,
       latest_booking: `${s.latestBookingMinutes} minutes`, hire_max_group: s.hireMaxGroup, places_hint_at: s.placesHintAt, min_signups: s.minSignups,
+      open_play_close_before_end: `${s.openPlayCloseMinutes} minutes`,
     } });
     check(error);
   },
