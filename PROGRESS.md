@@ -13,21 +13,31 @@
 
 ## Update (29 Nov): last-minute classes, Open Play as a drop-in
 
-- **Change #63** (Jack: the booking site showed "Closed" inside the last hour; Open Play is a drop-in people may decide to pop into late). **Classes** still close online 1 hour before the start, but now show a **Message us** button (the menu's Zalo / WhatsApp / Messenger / email chooser) with "Starts soon: ask if there's a spot"; "In progress" while on and "Finished" after. **Open Play** stays **bookable until 30 minutes before it ends, also after it starts** (Settings: "Open Play: online booking closes", 30 minutes to start, 0 = until the end) and says "Starting soon · come and join us" (from an hour before), "Happening now · come and join us", then "Closing soon · N min left" with no Book button; "Full" always wins. Open Play booked within an hour of the start is left off the call-to-confirm list. The Vietnamese wording is my draft: **a native speaker should read it**.
+- **Change #63, PR #93** (Jack: the booking site showed "Closed" inside the last hour; Open Play is a drop-in people may decide to pop into late). **Classes** still close online 1 hour before the start, but now show a **Message us** button (the menu's Zalo / WhatsApp / Messenger / email chooser) with "Starts soon: ask if there's a spot"; "In progress" while on and "Finished" after. **Open Play** stays **bookable until 30 minutes before it ends, also after it starts** (Settings: "Open Play: online booking closes", 30 minutes to start, 0 = until the end) and says "Starting soon · come and join us" (from an hour before), "Happening now · come and join us", then "Closing soon · N min left" with no Book button; "Full" always wins. Open Play booked within an hour of the start is left off the call-to-confirm list. The Vietnamese wording is my draft: **a native speaker should read it**.
 
 ## Update (27 Nov): December timetable
 
 - **Dakota's pack corrected on production** (Jack's approval): she bought the Intro pack (3 classes), not a 10-class pack, and hasn't paid yet. The Intro pack runs from her first class (Mon 16 Nov) to Tue 15 Dec with 1 credit left (Mon 16 Nov and Fri 27 Nov counted; Fri 20 Nov not counted). The 10-class pack stays on file at 0 credits, expired (credit records can't be deleted). The wrong 4,000,000 payment was removed; audit entries `remove_payment`, `correct_pack`, `add_pack_from_before`. **750,000 is still to come** (record it with Record payment on her Intro pack, change #62). Her trial pack expires 15 Dec, before she's back in January: extend it then.
-- **Record payment on a pack** (change #62, `record_pack_payment`), so a pack can be given first and paid for later.
-- **December is loaded** (change #60, `supabase/data/20261127-december-schedule.sql`), from the owners' schedule graphic: **Tue 1 Dec to Thu 31 Dec**, 55 sessions with 10 places each.
+- **Record payment on a pack** (change #62, PR #92, `record_pack_payment`): a **Record payment** button on each pack (managers), amount "750k", QR / Transfer / Cash, optional note; part payments add up and show as "Paid 750,000 ₫"; it appears in the money report that day. So a pack can be given first and paid for later.
+- **December is loaded** (change #60, PR #90, `supabase/data/20261127-december-schedule.sql`), from the owners' schedule graphic: **Tue 1 Dec to Thu 31 Dec**, 55 sessions with 10 places each.
   - Mon & Fri: Core & Cuddle 9:00, Open Play 10:00. Tue: Little Yogi & Me 9:00, Open Play 10:00. Wed: Open Play 9:00–12:00. Thu: Bump & Breathe 9:00, Open Play 10:00.
   - **Sat: Music & Movement (baby, 0–3) 8:30–10:30, then Core & Cuddle 10:30. Sun: Wiggle & Wonder (toddler, 18 months–3) 8:30–10:30, then Little Yogi & Me 10:30.** There is no Open Play on Saturdays or Sundays any more.
   - Phuong is the instructor on every Core & Cuddle; the other classes have none yet.
 - **Closed Christmas Day (Fri 25 Dec) and New Year's Day (Fri 1 Jan 2027)** as two closures: customers see "Studio closed" on those days and no session can be added. Packs are not extended for them (a manager can extend from a customer's page if the owners want).
 - **New class type: Music & Movement** (2 hours, 450,000 drop-in, covered by the 10-class, 20-class and intro packs). Its description and badge picture are still needed from the owners; until then it shows the house badge and no description. The ages from the graphic show under "Who it's for" for Music & Movement and Wiggle & Wonder (Vietnamese is my draft).
-- **January 2027 is loaded the same way** (change #61, `supabase/data/20261127-january-and-music-movement.sql`): Sat 2 Jan to Sun 31 Jan, 56 sessions, New Year's Day closed. **Tết dates are still to come from the owners** (Settings, closures).
+- **January 2027 is loaded the same way** (change #61, PR #91, `supabase/data/20261127-january-and-music-movement.sql`): Sat 2 Jan to Sun 31 Jan, 56 sessions, New Year's Day closed. **Tết dates are still to come from the owners** (Settings, closures).
 - **Music & Movement** (2 hours, 450,000 drop-in or a credit, like Wiggle & Wonder) has a draft description in English and Vietnamese and **Breathe & Unwind's old badge**; Breathe & Unwind isn't on the timetable, so the website's Classes card now lists Music & Movement in its place. The owners can replace the wording any time.
 - Nothing is loaded from 1 February.
+
+## Update (18–23 Nov): test emails marked, minimum sign-ups to hello@, checks
+
+- **Emails from the test site are marked TEST** (PR #88, change #58). A staging test booking (Loki) emailed hello@ and looked like a real customer. Now every email sent from anywhere but the live site has "[TEST]" at the start of the subject, "The Village (TEST)" as the sender and a yellow banner (English and Vietnamese). Staging's login-code emails (sent by Supabase Auth) are marked the same way in the **staging** project's auth settings; production is untouched.
+- **The minimum sign-ups email goes to hello@** (PR #89, change #59, migration `20261118000004`): the managers' copy is one shared email to the studio address ("hi team") instead of one per manager at their personal address. Instructors still get their own classes at their own address. Still 19:00 the evening before, classes only, nothing cancelled automatically.
+- **Daily summary confirmed on live:** its first run, 18 Nov 21:05 Vietnam time, sent one email to hello@ only, reported delivered by Resend.
+- **A browser test that depended on the time of day** (the count-in-a-pack test) passed in the morning and failed in the evening, because a pack sold the same day counts today's finished class (correct behaviour). It now uses a class from an earlier day.
+- **Namecheap:** the hello@ mailbox is Private Email "Launch", about $15 **a year** (not monthly), from the 21 Oct decision; the domain is a separate yearly renewal. I can't see the account, so the owners should check the renewal dates and that auto-renew is on.
+- **Adding a customer with only a name and phone** already works for staff, including from the Book in page (email is optional in the form, the app and the database; checked in a browser test and on the test database). If Phuong still sees an error, I need the exact message: the likely ones are "a customer with this phone number already exists" or "check the phone number".
+- **Wording on Book in:** the line "They get the confirmation email" is wrong for someone with no email. Not changed yet.
 
 ## Update (14–17 Nov): first days open, studio emails, photos, manager credit tools
 
@@ -382,21 +392,22 @@ All merged to `main` and live; staging matches `main`.
 ## Waiting on the owners
 - **Tết closure days** (Tết is around 6–10 Feb 2027) and the **February timetable**. December and January are loaded; nothing is loaded from 1 Feb, so customers see February empty from about 1 Jan (1-month booking window).
 - **Music & Movement:** the owners' own description and Vietnamese wording to replace my draft, and a badge picture of its own if they want one (it uses the old Breathe & Unwind badge).
-- **Instructors:** names, emails and who teaches what (Phuong teaches Core & Cuddle; 8 of the 15 classes to 30 Nov have no instructor). Jack is sending them. Jack adds them on the Staff page, or sends them to Claude.
+- **Instructors:** names, emails and who teaches what: Oanh's and Ánh's emails, and which classes each teaches (Phuong teaches every Core & Cuddle; 91 of the 117 upcoming sessions have no instructor). Jack adds them on the Staff page, or sends them to Claude.
 - **Access matrix decisions** (six, on the page above), then the staff role is built and Dung moved onto it.
 - **Before opening:** everyone on the live staff app (not the test link); hello@ on the managers' phones; change the password shown in the team WhatsApp group's pinned message; one test run on the live site.
-- A native speaker to read the Vietnamese: app screens, emails, the new terms and privacy pages, the home-screen and calendar cards, the "studio is closed" note and the "sorry, that didn't load" page.
+- A native speaker to read the Vietnamese: app screens, emails, the new terms and privacy pages, the home-screen and calendar cards, the "studio is closed" note, the "sorry, that didn't load" page, and the new last-minute and Open Play wording (Nhắn cho chúng tôi; Sắp bắt đầu: hỏi xem còn chỗ không; Đang diễn ra; Đã kết thúc; Sắp bắt đầu / Đang diễn ra · mời bạn đến chơi cùng; Sắp đóng cửa · còn N phút) and Music & Movement's description.
 - A Vietnamese legal advisor to check the privacy policy (Decree 13/2023, the Personal Data Protection Law from 1 Jan 2026, data stored in Singapore, Japan and Germany, a consent tick box for children's details).
 - Registered business name for the privacy policy, once the company is registered.
-- **Closure days** (e.g. Tết, around 6–10 Feb 2027): managers enter them under Settings → closures.
 - **Door video** for the website header (the front door photo is used meanwhile); FAQ and headline copy.
 - **Packs sold before opening:** Phuong enters them with "Add a pack bought before the app" on each customer's profile.
-- Whether staging's studio alert emails should go somewhere other than hello@ (test bookings on staging email hello@ today).
+- **Dakota's 750,000** for her Intro pack: record it with Record payment on the pack when she pays. Her Intro pack ends 15 Dec; extend it when she is back in January.
+- **Namecheap renewals:** check the mailbox and domain renewal dates and that auto-renew is on.
+- Test-site emails still go to hello@ but are now clearly marked [TEST]; tell Claude if they should go somewhere else.
 - **Strong & Snuggly:** not on the agreed November schedule.
 - Optional: `sentry.io` allowed in the environment's network settings plus a read-only Sentry token, so Claude can read new errors directly (today Jack pastes them in).
 - SVGs of the full-colour wordmark and badges (later).
 
-**Next for Claude:** Sentry plugin update (moderate audit items, build-time only); a final check on production (book, cancel, sell a pack, check in, every email, with test accounts, then clean up); refresh the policy and staff guide Claude Docs when the connector is back; DMARC to `p=quarantine` once hello@ mail is confirmed landing; drop the unused `mark_contacted` function; build the staff role once the matrix is agreed.
+**Next for Claude:** load the February timetable and the Tết closures when the owners send them; add the instructors when their emails arrive; reword the Book in line "They get the confirmation email" for customers with no email; Sentry plugin update (moderate audit items, build-time only); a final check on production (book, cancel, sell a pack, check in, every email, with test accounts, then clean up); refresh the policy and staff guide Claude Docs when the connector is back; DMARC to `p=quarantine` once hello@ mail is confirmed landing; drop the unused `mark_contacted` function; build the staff role once the matrix is agreed.
 
 ## Sign-off log
 - **Designs signed off 25 Oct 2026** in the Claude session by Jack (jack@savian.ai.vn) for the owners ("consider #1 signed off"). Frozen at canvas version 70 (https://claude.ai/artifact/Lc55EEnJbQhBEtzfheUhCF). Build may start; changes now go through `docs/change-list.md`.
