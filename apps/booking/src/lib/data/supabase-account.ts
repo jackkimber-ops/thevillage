@@ -30,6 +30,17 @@ async function myCustomerId(supabase: Client): Promise<string | null> {
   return data?.id ?? null;
 }
 
+/**
+ * Change #64: when each booking's customer tapped "I've paid". Asked separately so a database without the
+ * migration yet just shows no QR state instead of breaking the page.
+ */
+export async function saysPaidAt(supabase: Client, ids: string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const { data, error } = await supabase.from("bookings").select("id, says_paid_at").in("id", ids).not("says_paid_at", "is", null);
+  if (error) return new Map();
+  return new Map((data ?? []).map((x) => [x.id as string, x.says_paid_at as string]));
+}
+
 /** A guest who booked with this email sees those bookings as soon as they log in (C15). */
 export async function linkGuestRecord(supabase: Client) {
   const { error } = await supabase.rpc("link_my_customer");
@@ -145,7 +156,7 @@ export const supabaseAccount: Account = {
     if (!me) return [];
     const { data, error } = await supabase
       .from("bookings")
-      .select(`id, status, parents, children, credits, unpaid, amount_due_vnd, free_trial,
+      .select(`id, status, parents, children, credits, unpaid, paid_at, amount_due_vnd, free_trial,
                sessions!inner(id, title, starts_at, ends_at, session_type_id, session_types(kind)),
                customer_packs(name), booking_children(customer_children(name))`)
       .eq("customer_id", me)
@@ -153,12 +164,14 @@ export const supabaseAccount: Account = {
     check(error);
     type Row = {
       id: string; status: BookingStatus; parents: number; children: number; credits: number; unpaid: boolean;
-      amount_due_vnd: number; free_trial: boolean;
+      paid_at: string | null; amount_due_vnd: number; free_trial: boolean;
       sessions: { id: string; title: string; starts_at: string; ends_at: string; session_type_id: string; session_types: { kind: MyBooking["session"]["kind"] } };
       customer_packs: { name: string } | null;
       booking_children: Array<{ customer_children: { name: string } | null }>;
     };
-    return ((data ?? []) as unknown as Row[]).map((b) => ({
+    const rows = (data ?? []) as unknown as Row[];
+    const said = await saysPaidAt(supabase, rows.filter((b) => b.unpaid && b.paid_at === null).map((b) => b.id));
+    return rows.map((b) => ({
       id: b.id,
       status: b.status,
       session: {
@@ -170,9 +183,10 @@ export const supabaseAccount: Account = {
       childNames: b.booking_children.map((c) => c.customer_children?.name).filter((n): n is string => Boolean(n)),
       credits: b.credits,
       packName: b.customer_packs?.name ?? null,
-      unpaid: b.unpaid,
+      unpaid: b.unpaid && b.paid_at === null,
       amountDueVnd: Number(b.amount_due_vnd),
       freeTrial: b.free_trial,
+      saysPaidAt: said.get(b.id) ?? null,
     }));
   },
 
@@ -202,6 +216,30 @@ export const supabaseAccount: Account = {
     });
     check(error);
     return data as string;
+  },
+
+  async sayPaid(bookingId) {
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("say_paid", { p_booking_id: bookingId });
+    check(error);
+  },
+
+  async guestBookingToPay(bookingId) {
+    if (!/^[0-9a-f-]{36}$/i.test(bookingId)) return null;
+    const { data, error } = await createAdminClient()
+      .from("bookings")
+      .select("id, amount_due_vnd, says_paid_at, sessions!inner(title, starts_at, ends_at)")
+      .eq("id", bookingId).eq("source", "guest").eq("status", "booked").eq("unpaid", true).is("paid_at", null)
+      .maybeSingle();
+    if (error || !data) return null; // includes a database without change #64 yet: no QR, nothing breaks
+    const s = data.sessions as unknown as { title: string; starts_at: string; ends_at: string };
+    if (new Date(s.ends_at) <= new Date()) return null;
+    return { id: data.id, title: s.title, startsAt: s.starts_at, endsAt: s.ends_at, amountDueVnd: Number(data.amount_due_vnd), saysPaidAt: data.says_paid_at };
+  },
+
+  async guestSayPaid(bookingId) {
+    const { error } = await createAdminClient().rpc("guest_say_paid", { p_booking_id: bookingId });
+    check(error);
   },
 
   async packsOnSale() {

@@ -50,6 +50,7 @@ export default async function BookPage({ params, searchParams }: PageProps<"/cla
         cutoffText={t("freeCancel", { time: formatTime(cutoff, locale), day: formatDayShort(vnDateKey(cutoff), locale) })}
         afterCutoff={nowMs() >= cutoff.getTime()}
         back={`/classes/${s.id}/book`}
+        qrSetUp={settings.payTo !== null}
       />
     </div>
   );

@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { vnDateKey } from "@/lib/time";
 import { ActionError, type BookingStatus } from "./types";
 import type { ActivityItem, ContactOutcome, ContactWay, CustomerProfile, EditableSettings, MoneyRow, PackType, RosterRow, SessionType, StaffApi, StaffListRow, StaffSession } from "./staff-types";
+import { saysPaidAt } from "./supabase-account";
 
 function check(error: { code?: string; message: string } | null) {
   if (!error) return;
@@ -95,6 +96,14 @@ export const supabaseStaff: StaffApi = {
       cancel_cutoff_time: s.cancelCutoffTime, booking_window: `${s.bookingWindow.n} ${s.bookingWindow.unit}`,
       latest_booking: `${s.latestBookingMinutes} minutes`, hire_max_group: s.hireMaxGroup, places_hint_at: s.placesHintAt, min_signups: s.minSignups,
       open_play_close_before_end: `${s.openPlayCloseMinutes} minutes`,
+    } });
+    check(error);
+  },
+
+  async savePayDetails(p) {
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("save_pay_details", { p: {
+      bank_bin: p.bankBin, bank_name: p.bankName, account_number: p.accountNumber, account_name: p.accountName,
     } });
     check(error);
   },
@@ -201,12 +210,15 @@ export const supabaseStaff: StaffApi = {
       customer_packs: { name: string } | null;
       booking_children: Array<{ customer_children: { name: string } | null }>;
     };
-    return ((data ?? []) as unknown as Row[]).map((b) => ({
+    const rosterRows = (data ?? []) as unknown as Row[];
+    const said = await saysPaidAt(supabase, rosterRows.filter((b) => b.unpaid && b.paid_at === null).map((b) => b.id));
+    return rosterRows.map((b) => ({
       bookingId: b.id, customerId: b.customers.id, fullName: b.customers.full_name, phone: b.customers.phone,
       childNames: b.booking_children.map((c) => c.customer_children?.name).filter((n): n is string => Boolean(n)),
       children: b.children, parents: b.parents, status: b.status, unpaid: b.unpaid, paid: b.paid_at !== null,
       amountDueVnd: Number(b.amount_due_vnd), credits: b.credits, packName: b.customer_packs?.name ?? null,
       freeTrial: b.free_trial, firstBooking: b.first_booking,
+      saysPaidAt: said.get(b.id) ?? null,
     }));
   },
 
@@ -214,7 +226,11 @@ export const supabaseStaff: StaffApi = {
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("contact_list");
     check(error);
+    // Change #64: who says they've paid by QR (not part of the contact_list function).
+    const ids = (data as Array<Record<string, unknown>>).map((r) => r.booking_id as string);
+    const saidAt = await saysPaidAt(supabase, ids);
     return (data as Array<Record<string, unknown>>).map((r) => ({
+      saysPaidAt: saidAt.get(r.booking_id as string) ?? null,
       bookingId: r.booking_id as string, customerId: r.customer_id as string, fullName: r.full_name as string,
       phone: r.phone as string | null, preferredContact: r.preferred_contact as "whatsapp", firstBooking: r.first_booking as boolean,
       unpaid: r.unpaid as boolean, amountDueVnd: Number(r.amount_due_vnd), source: r.source as "online",
@@ -358,6 +374,7 @@ export const supabaseStaff: StaffApi = {
       free_trial: boolean; customer_pack_id: string | null; sessions: { id: string; title: string; starts_at: string };
       booking_children: Array<{ customer_children: { name: string } | null }> };
     const rows = (bookings ?? []) as unknown as B[];
+    const said = await saysPaidAt(supabase, rows.filter((b) => b.unpaid && b.paid_at === null).map((b) => b.id));
     return {
       customerId: c.id, fullName: c.full_name, phone: c.phone, email: c.email, preferredContact: c.preferred_contact,
       language: c.language, deactivated: c.deactivated_at !== null, needsReview: c.needs_review, createdAt: c.created_at,
@@ -376,6 +393,7 @@ export const supabaseStaff: StaffApi = {
         id: b.id, sessionId: b.sessions.id, title: b.sessions.title, startsAt: b.sessions.starts_at, status: b.status,
         unpaid: b.unpaid, paid: b.paid_at !== null, amountDueVnd: Number(b.amount_due_vnd), credits: b.credits,
         packId: b.customer_pack_id, packName: packName(b.customer_pack_id), freeTrial: b.free_trial,
+        saysPaidAt: said.get(b.id) ?? null,
         childNames: b.booking_children.map((x) => x.customer_children?.name).filter((n): n is string => Boolean(n)),
       })).sort((a, b) => b.startsAt.localeCompare(a.startsAt)),
       ledger: (ledger ?? []).map((l) => ({ at: l.created_at, kind: l.kind, amount: l.amount, reason: l.reason, packName: packName(l.customer_pack_id) ?? "" })),

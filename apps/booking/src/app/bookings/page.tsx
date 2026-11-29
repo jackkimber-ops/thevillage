@@ -46,8 +46,14 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontWeight: 600 }}>{b.session.title}</div>
           <div className="muted small">{formatTime(b.session.startsAt, locale)} · {who}</div>
-          {b.unpaid ? (
-            <div className="row" style={{ marginTop: 4 }}><span className="tag tag-pay">{t("payOnTheDay")}</span><strong className="small">{formatVnd(b.amountDueVnd, locale)}</strong></div>
+          {b.unpaid && upcomingRow && settings.payTo && b.saysPaidAt ? (
+            <div className="row" style={{ marginTop: 4 }}><span className="tag tag-ok">{t("paymentSent")}</span><strong className="small">{formatVnd(b.amountDueVnd, locale)}</strong></div>
+          ) : b.unpaid ? (
+            <div className="row" style={{ marginTop: 4, flexWrap: "wrap" }}>
+              <span className="tag tag-pay">{t("payOnTheDay")}</span><strong className="small">{formatVnd(b.amountDueVnd, locale)}</strong>
+              {/* Change #64: pay before the day by QR */}
+              {upcomingRow && settings.payTo && <Link className="small-link" href={`/bookings/${b.id}/pay`}>{t("payNow")}</Link>}
+            </div>
           ) : !upcomingRow ? (
             <div className="muted small">{t(`status.${b.status}`)}</div>
           ) : null}

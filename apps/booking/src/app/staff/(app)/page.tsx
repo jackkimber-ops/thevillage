@@ -11,6 +11,7 @@ import { formatVnd } from "@/lib/money";
 import { requireStaff } from "@/lib/staff-guard";
 import { sessionLine } from "@/lib/staff-format";
 import { addDays, formatDayLong, formatDayShort, formatTime, vnDateKey, vnDayStart } from "@/lib/time";
+import { paymentReference } from "@/lib/vietqr";
 
 // "Mon 16 Nov, 9:00": the date too, not just the weekday (Jack, 10 Nov).
 const fmtDay = (iso: string) => `${formatDayShort(vnDateKey(iso), "en")}, ${formatTime(iso, "en")}`;
@@ -73,6 +74,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/staff">) {
                   <div className="muted small">
                     {c.title} · {fmtDay(c.startsAt)}
                     {c.freeTrial ? " · free trial" : c.unpaid ? ` · pay on the day · ${formatVnd(c.amountDueVnd, "en")}` : ""}
+                    {c.saysPaidAt && <> · <span className="tag tag-new">says paid by QR · {paymentReference(c.bookingId)}</span></>}
                   </div>
                   <div className="muted small">{c.phone} · prefers {CONTACT_LABEL[c.preferredContact]}</div>
                   {done ? (

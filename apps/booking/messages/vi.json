@@ -215,7 +215,8 @@
     "freeCancel": "Huỷ miễn phí trước {time} ngày {day}.",
     "cantCancel": "Không thể huỷ chỗ này trực tuyến.",
     "messageIfChange": "Hãy nhắn cho chúng tôi nếu bạn thay đổi kế hoạch.",
-    "confirm": "Xác nhận đặt chỗ"
+    "confirm": "Xác nhận đặt chỗ",
+    "payHowQr": "Thanh toán bằng QR sau khi đặt, hoặc tiền mặt vào hôm đó."
   },
   "guest": {
     "payOnTheDay": "Trả tại studio",
@@ -227,7 +228,8 @@
     "childHint": "Tên và tháng/năm sinh, tối đa 2",
     "submit": "Đặt chỗ, trả tại studio",
     "smallPrint": "Chúng tôi sẽ liên hệ trước buổi đầu tiên để chào bạn. Huỷ miễn phí trước {time} tối hôm trước. Khi đặt chỗ, bạn đồng ý với <privacy>chính sách bảo mật</privacy> và <terms>điều khoản huỷ</terms>.",
-    "removeChildN": "Xoá bé {n}"
+    "removeChildN": "Xoá bé {n}",
+    "payHowQr": "Thanh toán bằng QR sau khi đặt, hoặc tiền mặt vào hôm đó."
   },
   "booked": {
     "you": "Bạn",
@@ -245,7 +247,8 @@
     "logInToSee": "Đăng nhập để xem lịch đã đặt",
     "addToGoogle": "Thêm vào Google Lịch",
     "addToApple": "Thêm vào Lịch Apple",
-    "calendarDetails": "Lịch đặt của bạn tại The Village. Xem hoặc huỷ tại {url}"
+    "calendarDetails": "Lịch đặt của bạn tại The Village. Xem hoặc huỷ tại {url}",
+    "guestBodyPay": "Chúng tôi sẽ gửi chi tiết tới {email} và liên hệ trước buổi đầu tiên."
   },
   "bookings": {
     "title": "lịch đã đặt",
@@ -263,7 +266,9 @@
       "no_show": "Vắng mặt",
       "cancelled": "Đã huỷ",
       "late_cancelled": "Huỷ muộn"
-    }
+    },
+    "payNow": "Thanh toán bằng QR",
+    "paymentSent": "Đã gửi thanh toán"
   },
   "cancel": {
     "title": "huỷ chỗ này?",
@@ -356,5 +361,28 @@
     "appleBody": "Đăng ký một lần: lịch đặt mới và thay đổi sẽ tự hiện trong lịch của bạn. Chỉ chia sẻ tên lớp và thời gian.",
     "subscribe": "Đăng ký trong Lịch Apple",
     "openApple": "Mở Lịch Apple"
+  },
+  "pay": {
+    "askTitle": "Xác nhận chỗ bằng cách thanh toán ngay",
+    "askBody": "{amount} · chỉ mất một phút",
+    "payNow": "Thanh toán ngay bằng QR",
+    "noQr": "Mã QR không dùng được, hoặc không có tài khoản ngân hàng Việt Nam?",
+    "qrTitle": "Quét để thanh toán {amount}",
+    "qrAlt": "Mã QR thanh toán {amount} tới {bank}",
+    "qrHow": "Quét trong ứng dụng ngân hàng. Số tiền và nội dung đã điền sẵn.",
+    "bank": "Ngân hàng",
+    "accountName": "Tên",
+    "accountNumber": "Số TK",
+    "amount": "Số tiền",
+    "note": "Nội dung",
+    "copy": "Sao chép",
+    "copied": "Đã chép",
+    "iPaid": "Tôi đã thanh toán",
+    "error": "Xin lỗi, có lỗi xảy ra. Vui lòng thử lại, hoặc cho chúng tôi xem giao dịch tại studio.",
+    "sentTag": "Đã gửi thanh toán",
+    "sentBody": "Cảm ơn bạn! Chúng tôi sẽ kiểm tra và đánh dấu đã thanh toán. Hẹn gặp bạn!",
+    "cashTitle": "Không sao cả!",
+    "cashBody": "Chúng tôi nhận cả tiền mặt. Bạn chỉ cần trả {amount} khi đến. Hẹn gặp bạn vào {day}!",
+    "qrAfterAll": "Vẫn thanh toán bằng QR"
   }
 }

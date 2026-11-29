@@ -85,6 +85,7 @@ export const demoAccount: Account = {
         unpaid: b.unpaid && !b.paid,
         amountDueVnd: b.amountDueVnd,
         freeTrial: b.freeTrial,
+        saysPaidAt: b.unpaid && !b.paid ? b.saysPaidAt ?? null : null,
       };
     }).reverse();
   },
@@ -106,7 +107,32 @@ export const demoAccount: Account = {
     });
     return book({ sessionId: d.sessionId, customer: c, childIds: ids, parents: 1, source: "guest" });
   },
+  async sayPaid(bookingId) {
+    const c = await required();
+    const b = payable(bookingId);
+    if (!b || b.customerId !== c.id) throw new ActionError("booking_not_found");
+    b.saysPaidAt ??= new Date().toISOString();
+  },
+  async guestBookingToPay(bookingId) {
+    const b = payable(bookingId);
+    if (!b || b.source !== "guest") return null;
+    const s = store.sessions.find((x) => x.id === b.sessionId)!;
+    return { id: b.id, title: s.title, startsAt: s.startsAt, endsAt: s.endsAt, amountDueVnd: b.amountDueVnd, saysPaidAt: b.saysPaidAt ?? null };
+  },
+  async guestSayPaid(bookingId) {
+    const b = payable(bookingId);
+    if (!b || b.source !== "guest") throw new ActionError("booking_not_found");
+    b.saysPaidAt ??= new Date().toISOString();
+  },
   async packsOnSale() {
     return packTypes.filter((p) => p.onSale).map((p) => ({ id: p.id, name: p.name, credits: p.credits, priceVnd: p.priceVnd, validityMonths: p.validityMonths, validityDays: p.validityDays, isIntro: p.isIntro }));
   },
 };
+
+/** An unpaid, not yet finished booking that can still be paid by QR (change #64). */
+function payable(bookingId: string) {
+  const b = store.bookings.find((x) => x.id === bookingId);
+  if (!b || !b.unpaid || b.paid || b.status !== "booked") return null;
+  const s = store.sessions.find((x) => x.id === b.sessionId);
+  return s && new Date(s.endsAt) > new Date() ? b : null;
+}
