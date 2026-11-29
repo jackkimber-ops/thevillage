@@ -362,6 +362,21 @@ test("change #44: minimum sign-ups is a setting (2 to start)", async ({ page }) 
   await expect(page.getByText(/Nothing is cancelled automatically/)).toBeVisible();
 });
 
+test("change #63: Open Play's online closing time is a setting (30 minutes before the end to start)", async ({ page }) => {
+  await staffLogin(page, "manager@village.test");
+  await page.goto("/staff/settings");
+  const field = page.getByLabel(/Open Play: online booking closes/);
+  await expect(field).toHaveValue("30");
+  await field.fill("45");
+  await page.getByRole("button", { name: /^Save/ }).first().click();
+  await page.goto("/staff/settings");
+  await expect(page.getByLabel(/Open Play: online booking closes/)).toHaveValue("45");
+  await page.getByLabel(/Open Play: online booking closes/).fill("30"); // put it back for the other tests
+  await page.getByRole("button", { name: /^Save/ }).first().click();
+  await page.goto("/staff/settings");
+  await expect(page.getByLabel(/Open Play: online booking closes/)).toHaveValue("30");
+});
+
 test("instructors can't open settings", async ({ page }) => {
   await staffLogin(page, "instructor@village.test");
   await page.goto("/staff/settings");

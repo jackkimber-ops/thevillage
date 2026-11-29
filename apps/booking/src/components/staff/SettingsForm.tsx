@@ -42,12 +42,16 @@ export function SettingsForm({ s }: { s: EditableSettings }) {
           </div>
           <div className="field">
             <label>Online booking closes (minutes before the start)<input name="latestMinutes" type="number" min={0} defaultValue={s.latestBookingMinutes} required /></label>
-            <span className="muted small">Staff can still book people in later, and further ahead.</span>
+            <span className="muted small">Classes. Staff can still book people in later, and further ahead.</span>
+          </div>
+          <div className="field">
+            <label>Open Play: online booking closes (minutes before the end)<input name="openPlayCloseMinutes" type="number" min={0} max={720} defaultValue={s.openPlayCloseMinutes} required /></label>
+            <span className="muted small">Open Play is a drop-in: people can book right up to this long before it ends, also after it has started. In the last stretch the site says &ldquo;Closing soon&rdquo;. 0 = until the end.</span>
           </div>
           <Text name="placesHintAt" label="Show &ldquo;Only X places left&rdquo; from" value={String(s.placesHintAt)} type="number" required
             hint="Customers see nothing about places until this few are left (Open Play says &ldquo;Almost full&rdquo;). 0 = never, only &ldquo;Full&rdquo;. Staff always see the counts." />
           <Text name="minSignups" label="Minimum sign-ups for a class" value={String(s.minSignups)} type="number" required
-            hint="At 19:00 the evening before, managers and the class's instructor get an email listing tomorrow's classes with fewer booked than this. Nothing is cancelled automatically: cancel from the session if you decide to. Classes only, not Open Play. 0 = no email." />
+            hint="At 19:00 the evening before, the studio email address and the class's instructor get an email listing tomorrow's classes with fewer booked than this. Nothing is cancelled automatically: cancel from the session if you decide to. Classes only, not Open Play. 0 = no email." />
           <Text name="hireMaxGroup" label="Private hire: largest group" value={String(s.hireMaxGroup)} type="number" required />
         </section>
         <section className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>

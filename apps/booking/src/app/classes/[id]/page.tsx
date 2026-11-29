@@ -57,10 +57,22 @@ export default async function SessionPage({ params, searchParams }: PageProps<"/
             </div>
           ) : s.isFull ? (
             <p className="empty">{t("fullMessage")}</p>
-          ) : s.bookingClosed ? (
-            <p className="empty">{t("closedMessage")}</p>
+          ) : s.phase === "last_minute" ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <p className="empty">{t("lastMinuteMessage")}</p>
+              <MenuLink className="btn" hash="message-us">{t("messageUs")}</MenuLink>
+            </div>
+          ) : s.phase === "in_progress" ? (
+            <p className="empty">{t("inProgressMessage")}</p>
+          ) : s.phase === "finished" ? (
+            <p className="empty">{t("finishedMessage")}</p>
+          ) : s.phase === "closing" ? (
+            <p className="empty">{t("closingMessage")}</p>
           ) : (
-            <Link className="btn" href={`/classes/${s.id}/book${from !== "/classes" ? `?from=${encodeURIComponent(from)}` : ""}`}>{s.kind === "open_play" ? t("bookOpenPlay") : t("bookClass")}</Link>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {(s.phase === "starting_soon" || s.phase === "live") && <p className={`session-status live`} role="status" style={{ margin: 0, textAlign: "center" }}>{t(s.phase === "live" ? "playLive" : "playSoon")}</p>}
+              <Link className="btn" href={`/classes/${s.id}/book${from !== "/classes" ? `?from=${encodeURIComponent(from)}` : ""}`}>{s.kind === "open_play" ? t("bookOpenPlay") : t("bookClass")}</Link>
+            </div>
           )}
           <MenuLink className="link-center" style={{ display: "block" }} hash="message-us">{t("questions")}</MenuLink>
         </div>
