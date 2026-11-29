@@ -58,7 +58,7 @@ function logMoney(by: StaffMember, p: Omit<MoneyRow, "id" | "day" | "recordedAt"
   const now = new Date();
   demoMoney.push({ ...p, id: randomUUID(), day: vnDateKey(now), recordedAt: now.toISOString(), recordedBy: by.name });
 }
-const demoRules = { alertEmail: null as string | null, bookingWindow: { n: 1, unit: "months" } as EditableSettings["bookingWindow"], latestBookingMinutes: 60, minSignups: 2 };
+const demoRules = { alertEmail: null as string | null, bookingWindow: { n: 1, unit: "months" } as EditableSettings["bookingWindow"], latestBookingMinutes: 60, minSignups: 2, openPlayCloseMinutes: 30 };
 
 export const demoStaff: StaffApi = {
   me,
@@ -114,9 +114,10 @@ export const demoStaff: StaffApi = {
       if (link && !/^https:\/\/\S+$/.test(link)) throw new ActionError("invalid_link");
     }
     if (!(s.minSignups >= 0 && s.minSignups <= 50)) throw new ActionError("invalid_min_signups");
-    const { alertEmail, bookingWindow, latestBookingMinutes, minSignups, ...shown } = s;
+    if (!(s.openPlayCloseMinutes >= 0 && s.openPlayCloseMinutes <= 720)) throw new ActionError("invalid_open_play_close");
+    const { alertEmail, bookingWindow, latestBookingMinutes, minSignups, openPlayCloseMinutes, ...shown } = s;
     Object.assign(settings, shown, { bookingWindowDays: bookingWindow.unit === "months" ? bookingWindow.n * 31 : bookingWindow.n });
-    Object.assign(demoRules, { alertEmail, bookingWindow, latestBookingMinutes, minSignups });
+    Object.assign(demoRules, { alertEmail, bookingWindow, latestBookingMinutes, minSignups, openPlayCloseMinutes });
   },
   async staffList() {
     await requireManager();

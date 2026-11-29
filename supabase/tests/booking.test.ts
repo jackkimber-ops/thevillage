@@ -528,3 +528,60 @@ describe("record a payment against a pack (change #62)", () => {
     }));
 });
 
+describe("last-minute classes and Open Play as a drop-in (change #63)", () => {
+  type Db = Parameters<Parameters<typeof inTx>[0]>[0];
+  // Customers book Open Play for a child on their profile.
+  const kid = async (db: Db, c: { customerId: string }) => [await db.child(c.customerId)];
+  const customerBooks = async (db: Db, c: { customerId: string; user?: Who | null }, session: string) =>
+    db.book(c.user!, session, { childIds: await kid(db, c), parents: 1 });
+  const customerRefused = async (db: Db, c: { customerId: string; user?: Who | null }, session: string) =>
+    db.fails(c.user!, "select public.book_session($1, null, $2, 0, 1, false, false)", [session, await kid(db, c)]);
+  const play = (db: Db, startsIn: string, minutes = 120) => db.session({ type: TYPES.openPlay, title: "Open Play", startsIn, minutes, exact: true });
+
+  it("Open Play can be booked until 30 minutes before it ends, also after it has started; classes still close 1 hour before the start", async () => {
+    // One room, so each case runs on its own (the sessions would overlap otherwise).
+    const open: Array<[string, string]> = [["20 minutes", "starting in 20 minutes"], ["-30 minutes", "on for 30 minutes"], ["-80 minutes", "ends in 40 minutes"]];
+    for (const [startsIn] of open) {
+      await inTx(async (db) => { expect(await customerBooks(db, await db.customer(), await play(db, startsIn))).toBeTruthy(); });
+    }
+    // The last 30 minutes (it ends in 20 minutes): closed online.
+    await inTx(async (db) => { expect(await customerRefused(db, await db.customer(), await play(db, "-100 minutes"))).toBe("too_late_to_book"); });
+    // Classes: unchanged. 20 minutes before the start is closed, and so is a class already under way.
+    for (const startsIn of ["20 minutes", "-5 minutes"]) {
+      await inTx(async (db) => {
+        const c = await db.customer();
+        expect(await db.fails(c.user!, "select public.book_session($1)", [await db.session({ startsIn, minutes: 60, exact: true })])).toBe("too_late_to_book");
+      });
+    }
+  });
+
+  it("staff can still book into the closing window (override); the close time is a setting", () =>
+    inTx(async (db) => {
+      const manager = await db.staff("manager");
+      const c = await db.customer();
+      const closing = await play(db, "-100 minutes");
+      expect(await db.fails(manager, "select public.book_session($1, $2, '{}', 1, 1, false, false)", [closing, c.customerId])).toBe("too_late_to_book");
+      expect(await db.book(manager, closing, { customerId: c.customerId, unnamed: 1, parents: 1, override: true })).toBeTruthy();
+
+      // Setting it to 0 keeps Open Play open until the end. Saving settings without the key keeps the value.
+      const save = (extra: string) =>
+        db.as(manager, `select public.manager_save_settings(to_jsonb(s) || '${extra}'::jsonb) from public.studio_settings s`);
+      await save('{"open_play_close_before_end":"0 minutes"}');
+      expect(await customerBooks(db, await db.customer(), closing)).toBeTruthy();
+      await save("{}");
+      expect((await db.su("select open_play_close_before_end::text v from public.studio_settings"))[0].v).toBe("00:00:00");
+      expect(await db.fails(manager, `select public.manager_save_settings(to_jsonb(s) || '{"open_play_close_before_end":"13 hours"}'::jsonb) from public.studio_settings s`)).toBe("invalid_open_play_close");
+    }));
+
+  it("the call-to-confirm list leaves out Open Play booked within an hour of the start", () =>
+    inTx(async (db) => {
+      const manager = await db.staff("manager");
+      const early = await db.session({ type: TYPES.openPlay, title: "Open Play", startsIn: "3 days", minutes: 120 });
+      const popIn = await play(db, "30 minutes");
+      const planned = await customerBooks(db, await db.customer(), early);
+      const drop = await customerBooks(db, await db.customer(), popIn);
+      const listed = (await db.as(manager, "select booking_id from public.contact_list()")).map((r) => r.booking_id);
+      expect(listed).toContain(planned);
+      expect(listed).not.toContain(drop);
+    }));
+});

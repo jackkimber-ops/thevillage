@@ -1,3 +1,4 @@
+import { bookingClosedIn, sessionPhase } from "@/lib/session-phase";
 import "server-only";
 // DEMO DATA for local development and automated tests only (see demo-store.ts).
 import { demoClosures, instructorName, kindOf, settings, store, taken, typeOf, type DemoSession } from "./demo-store";
@@ -28,7 +29,9 @@ function entry(s: DemoSession): TimetableEntry {
     placesLeft: kind === "open_play" || s.capacity === null || left < 1 || left > settings.placesHintAt ? null : left,
     isFull: s.capacity !== null && t >= s.capacity,
     almostFull: s.capacity !== null && left >= 1 && left <= settings.placesHintAt,
-    bookingClosed: new Date(s.startsAt).getTime() - 3600_000 < Date.now(),
+    phase: sessionPhase({ kind, startsAt: s.startsAt, endsAt: s.endsAt }, Date.now(), { latestMs: 3600_000, openPlayCloseMs: 1800_000 }),
+    minutesLeft: Math.max(1, Math.ceil((new Date(s.endsAt).getTime() - Date.now()) / 60000)),
+    bookingClosed: bookingClosedIn(sessionPhase({ kind, startsAt: s.startsAt, endsAt: s.endsAt }, Date.now(), { latestMs: 3600_000, openPlayCloseMs: 1800_000 })),
     typeName: typeOf(s).name,
     ...look,
   };

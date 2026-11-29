@@ -56,6 +56,7 @@ export async function saveSettingsAction(_: StaffFormState, form: FormData): Pro
       latestBookingMinutes: Number(str(form, "latestMinutes")), hireMaxGroup: Number(str(form, "hireMaxGroup")),
       placesHintAt: Number(str(form, "placesHintAt")),
       minSignups: Number(str(form, "minSignups")),
+      openPlayCloseMinutes: Number(str(form, "openPlayCloseMinutes")),
     });
   } catch (e) {
     return { error: code(e) };

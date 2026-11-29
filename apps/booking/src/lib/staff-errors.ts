@@ -17,6 +17,7 @@ const MESSAGES: Record<string, string> = {
   invalid_booking_window: "Customers can book between 1 day and 6 months ahead.",
   invalid_latest_booking: "Booking can close between 0 minutes and 2 days before the start.",
   invalid_min_signups: "Minimum sign-ups must be between 0 and 50.",
+  invalid_open_play_close: "Open Play's closing time must be between 0 and 720 minutes before the end.",
   invalid_group: "Group size must be between 1 and 200.",
   invalid_bank: "Choose the bank.",
   invalid_account_number: "The account number should be 4 to 19 digits.",

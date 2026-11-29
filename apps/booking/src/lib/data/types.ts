@@ -1,4 +1,5 @@
 import type { PayTo } from "@/lib/vietqr";
+import type { SessionPhase } from "@/lib/session-phase";
 
 export type SessionKind = "class" | "open_play" | "private_hire" | "workshop";
 
@@ -46,7 +47,11 @@ export interface TimetableEntry {
   isFull: boolean;
   /** Few places left, not full: "Almost full" for Open Play (no number). */
   almostFull: boolean;
-  /** Too close to the start to book online (the studio's latest-booking setting, 1 hour at launch). */
+  /** Which stage it is in (change #63): last minute, Open Play starting soon / on now / closing soon, finished. */
+  phase: SessionPhase;
+  /** Whole minutes until it ends (at least 1), for "Closing soon · 24 min left". */
+  minutesLeft: number;
+  /** Online booking is closed: a class in the last hour (Message us), or under way; Open Play in its last stretch; finished. */
   bookingClosed: boolean;
   typeName: string;
   colour: string;

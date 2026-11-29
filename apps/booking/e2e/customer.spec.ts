@@ -322,3 +322,41 @@ test("change #64: after booking a drop-in, pay now by QR, or cash on the day; st
   await staff.getByRole("button", { name: "Log in" }).click();
   await expect(staff.locator(".contact-row", { hasText: name })).toContainText(`says paid by QR · ${reference}`);
 });
+
+test("change #63: a class in its last hour says Message us; Open Play on now says Happening now and can still be booked", async ({ page }) => {
+  await page.goto("/classes");
+  // The class about to start: no Book, a Message us button instead of the old "Closed".
+  const soon = page.locator(".session-card", { hasText: "Last-minute class" });
+  await expect(soon).toContainText("Starts soon: ask if there's a spot");
+  await expect(soon).not.toContainText("Closed");
+  await expect(soon.getByRole("link", { name: /^Book:/ })).toHaveCount(0);
+  // Open Play on now: a status line, and Book is still there.
+  const live = page.locator(".session-card", { hasText: "Open Play (on now)" });
+  await expect(live).toContainText("Happening now · come and join us");
+  await expect(live.getByRole("link", { name: /^Book:/ })).toBeVisible();
+  // Message us opens the chooser (the menu's message links).
+  await soon.getByRole("link", { name: /^Message us/ }).click();
+  await expect(page.getByRole("heading", { name: "message us" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "WhatsApp" })).toBeVisible();
+});
+
+test("change #63: the class page says to message us in the last hour; the Open Play on now page still has Book", async ({ page }) => {
+  await page.goto("/classes/demo-soon");
+  await expect(page.getByText(/starts within the hour, so online booking has closed/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Message us", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Book this class" })).toHaveCount(0);
+
+  await page.goto("/classes/demo-play-now");
+  await expect(page.getByText("Happening now · come and join us")).toBeVisible();
+  await page.getByRole("link", { name: "Book open play" }).click();
+  // Logged out, Book goes to log in first, saying which session it is for.
+  await expect(page.getByRole("heading", { name: "log in" })).toBeVisible();
+  await expect(page.locator(".summary")).toContainText(/Open Play \(on now\)/);
+});
+
+test("change #63: in Vietnamese too", async ({ page }) => {
+  await page.goto("/classes?lang=vi");
+  await expect(page.locator(".session-card", { hasText: "Last-minute class" })).toContainText("Sắp bắt đầu: hỏi xem còn chỗ không");
+  await expect(page.locator(".session-card", { hasText: "Open Play (on now)" })).toContainText("Đang diễn ra · mời bạn đến chơi cùng");
+});
+

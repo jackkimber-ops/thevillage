@@ -143,6 +143,17 @@ function seedSessions(): DemoSession[] {
     startsAt: new Date(now - 30 * 60000).toISOString(), endsAt: new Date(now + 90 * 60000).toISOString(),
     instructorId: "demo-mai", capacity: 10, baseTaken: 2, status: "scheduled", notes: null,
   });
+  // Change #63: a class about to start (Message us) and an Open Play that is on now (Happening now, still bookable).
+  out.push({
+    id: "demo-soon", sessionTypeId: "demo-class", title: "Last-minute class",
+    startsAt: new Date(now + 30 * 60000).toISOString(), endsAt: new Date(now + 90 * 60000).toISOString(),
+    instructorId: "demo-mai", capacity: 10, baseTaken: 2, status: "scheduled", notes: null,
+  });
+  out.push({
+    id: "demo-play-now", sessionTypeId: "demo-open-play", title: "Open Play (on now)",
+    startsAt: new Date(now - 30 * 60000).toISOString(), endsAt: new Date(now + 90 * 60000).toISOString(),
+    instructorId: null, capacity: 10, baseTaken: 0, status: "scheduled", notes: null,
+  });
   return out;
 }
 
@@ -209,7 +220,10 @@ export function book(d: {
   const kind = kindOf(s);
   if (kind === "private_hire") throw new ActionError("session_not_bookable");
   if (d.customer.deactivated) throw new ActionError("customer_deactivated");
-  if (!d.override && new Date(s.startsAt).getTime() - 3600_000 < Date.now()) throw new ActionError("too_late_to_book");
+  // Classes close online 1 hour before the start; Open Play (a drop-in) 30 minutes before the end (change #63).
+  if (!d.override && (kind === "open_play" ? new Date(s.endsAt).getTime() - 1800_000 < Date.now() : new Date(s.startsAt).getTime() - 3600_000 < Date.now())) {
+    throw new ActionError("too_late_to_book");
+  }
   const children = d.childIds.length + (d.unnamedChildren ?? 0);
   if (children > 2) throw new ActionError("too_many_children");
   if (kind === "open_play" && children < 1) throw new ActionError("open_play_needs_a_child");

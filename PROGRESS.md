@@ -11,6 +11,10 @@
 - 21 Oct: **visual style v1**: a style sheet plus 5 key screens in the brand (login, timetable, confirm a class, staff dashboard, website top), as a new row at the bottom of the preview canvas.
 - 21 Oct: owners approved the visual style ("design looks good"). **Designs v2:** brand style applied to all 29 screens.
 
+## Update (29 Nov): last-minute classes, Open Play as a drop-in
+
+- **Change #63** (Jack: the booking site showed "Closed" inside the last hour; Open Play is a drop-in people may decide to pop into late). **Classes** still close online 1 hour before the start, but now show a **Message us** button (the menu's Zalo / WhatsApp / Messenger / email chooser) with "Starts soon: ask if there's a spot"; "In progress" while on and "Finished" after. **Open Play** stays **bookable until 30 minutes before it ends, also after it starts** (Settings: "Open Play: online booking closes", 30 minutes to start, 0 = until the end) and says "Starting soon · come and join us" (from an hour before), "Happening now · come and join us", then "Closing soon · N min left" with no Book button; "Full" always wins. Open Play booked within an hour of the start is left off the call-to-confirm list. The Vietnamese wording is my draft: **a native speaker should read it**.
+
 ## Update (27 Nov): December timetable
 
 - **Dakota's pack corrected on production** (Jack's approval): she bought the Intro pack (3 classes), not a 10-class pack, and hasn't paid yet. The Intro pack runs from her first class (Mon 16 Nov) to Tue 15 Dec with 1 credit left (Mon 16 Nov and Fri 27 Nov counted; Fri 20 Nov not counted). The 10-class pack stays on file at 0 credits, expired (credit records can't be deleted). The wrong 4,000,000 payment was removed; audit entries `remove_payment`, `correct_pack`, `add_pack_from_before`. **750,000 is still to come** (record it with Record payment on her Intro pack, change #62). Her trial pack expires 15 Dec, before she's back in January: extend it then.

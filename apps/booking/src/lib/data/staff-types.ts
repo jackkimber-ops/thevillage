@@ -47,6 +47,8 @@ export interface EditableSettings {
   bookingWindow: { n: number; unit: "days" | "months" };
   /** Online booking closes this many minutes before the start. */
   latestBookingMinutes: number;
+  /** Open Play (a drop-in) closes online this many minutes before it ends (change #63). */
+  openPlayCloseMinutes: number;
   hireMaxGroup: number;
   placesHintAt: number;
   /** Change #44: classes with fewer booked than this are emailed to staff at 19:00 the evening before (0 = off). */
