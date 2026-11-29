@@ -81,3 +81,67 @@ describe("pay by QR: I've paid", () => {
       expect(await db.fails("service", "select public.guest_say_paid($1)", [mine])).toContain("booking_not_found");
     }));
 });
+
+// Change #65: checking "I've paid" against the bank.
+describe("check the bank: says-paid bookings with no payment recorded", () => {
+  // A class that started 30 minutes ago, booked by a manager (customers can't book once it has started) and flagged by the customer.
+  const startedAndSaysPaid = async (db: Parameters<Parameters<typeof inTx>[0]>[0], manager: Awaited<ReturnType<typeof db.staff>>) => {
+    const c = await db.customer();
+    const session = await db.session({ startsIn: "-30 minutes", minutes: 60, exact: true });
+    const id = await db.book(manager, session, { customerId: c.customerId, override: true });
+    await db.as(c.user!, "select public.say_paid($1)", [id]);
+    return { c, session, id };
+  };
+  const listed = async (db: Parameters<Parameters<typeof inTx>[0]>[0], manager: Awaited<ReturnType<typeof db.staff>>) =>
+    (await db.as(manager, "select booking_id from public.says_paid_to_check()")).map((r) => r.booking_id);
+
+  it("lists a booking once its class has started; recording the payment takes it off; old and future ones are left out", () =>
+    inTx(async (db) => {
+      const manager = await db.staff("manager");
+      const { c, id } = await startedAndSaysPaid(db, manager);
+      expect(await listed(db, manager)).toContain(id);
+      const [row] = await db.as(manager, "select full_name, amount_due_vnd::int amt, title from public.says_paid_to_check() where booking_id = $1", [id]);
+      expect(row).toMatchObject({ amt: 450000, title: "Pilates Flow" });
+
+      // Recorded: off the list.
+      await db.as(manager, "select public.record_payment($1, 450000, 'qr', 'drop_in', $2)", [c.customerId, id]);
+      expect(await listed(db, manager)).not.toContain(id);
+    }));
+
+  it("leaves out a class that hasn't started and one from more than 14 days ago", () =>
+    inTx(async (db) => {
+      const manager = await db.staff("manager");
+      const c = await db.customer();
+      const future = await db.book(c.user!, await db.session());
+      await db.as(c.user!, "select public.say_paid($1)", [future]);
+      expect(await listed(db, manager)).not.toContain(future);
+
+      const { id, session } = await startedAndSaysPaid(db, manager);
+      expect(await listed(db, manager)).toContain(id);
+      await db.su("update public.sessions set starts_at = now() - interval '15 days', ends_at = now() - interval '15 days' + interval '1 hour' where id = $1", [session]);
+      expect(await listed(db, manager)).not.toContain(id);
+    }));
+
+  it("only managers see the list", () =>
+    inTx(async (db) => {
+      const instructor = await db.staff("instructor");
+      expect(await db.fails(instructor, "select * from public.says_paid_to_check()")).toContain("managers_only");
+    }));
+
+  it("'didn't pay' takes the tag off, keeps the booking unpaid, and is logged", () =>
+    inTx(async (db) => {
+      const manager = await db.staff("manager");
+      const instructor = await db.staff("instructor");
+      const { id } = await startedAndSaysPaid(db, manager);
+      expect(await db.fails(instructor, "select public.clear_says_paid($1)", [id])).toContain("managers_only");
+      await db.as(manager, "select public.clear_says_paid($1)", [id]);
+      const b = await db.booking(id);
+      expect(b).toMatchObject({ says_paid_at: null, paid_at: null, unpaid: true });
+      expect(await listed(db, manager)).not.toContain(id);
+      const [a] = await db.su("select count(*)::int n from public.audit_log where action = 'clear_says_paid' and entity_id = $1", [id]);
+      expect(a.n).toBe(1);
+      // Nothing left to clear.
+      expect(await db.fails(manager, "select public.clear_says_paid($1)", [id])).toContain("booking_not_found");
+    }));
+});
+

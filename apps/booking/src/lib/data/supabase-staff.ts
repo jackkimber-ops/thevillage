@@ -433,6 +433,18 @@ export const supabaseStaff: StaffApi = {
       sessionTypeId: r.session_type_id as string, amountVnd: Number(r.amount_vnd),
     }));
   },
+  async saysPaidToCheck() {
+    const { data, error } = await (await createClient()).rpc("says_paid_to_check");
+    if (error) return []; // a database without change #65 yet: no list, the dashboard still works
+    return (data as Array<{ booking_id: string; customer_id: string; full_name: string; phone: string | null; session_id: string; title: string; starts_at: string; amount_due_vnd: number; says_paid_at: string }>).map((r) => ({
+      bookingId: r.booking_id, customerId: r.customer_id, fullName: r.full_name, phone: r.phone, sessionId: r.session_id, title: r.title,
+      startsAt: r.starts_at, amountDueVnd: Number(r.amount_due_vnd), saysPaidAt: r.says_paid_at,
+    }));
+  },
+  async clearSaysPaid(id) {
+    const { error } = await (await createClient()).rpc("clear_says_paid", { p_booking_id: id });
+    check(error);
+  },
   async recordPackPayment(d) {
     const { error } = await (await createClient()).rpc("record_pack_payment", {
       p_customer_pack_id: d.customerPackId, p_amount_vnd: d.amountVnd, p_method: d.method, p_note: d.note,

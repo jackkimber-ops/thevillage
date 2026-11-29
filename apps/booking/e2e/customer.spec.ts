@@ -285,7 +285,7 @@ test("change #64: an Open Play drop-in as a guest is asked to pay 150,000 by QR 
   await expect(page.getByRole("img", { name: /QR code to pay 150,000 ₫ to Vietcombank/ })).toBeVisible();
 });
 
-test("change #64: after booking a drop-in, pay now by QR, or cash on the day; staff see 'says paid by QR'", async ({ page, browser }) => {
+test("change #64: after booking a drop-in, pay now by QR, or cash on the day; staff see 'says paid, not checked yet'", async ({ page, browser }) => {
   const name = `QR ${Date.now()}`;
   await page.goto("/classes?filter=classes");
   const thisWeek = await page.locator(".stepper strong").textContent();
@@ -320,7 +320,7 @@ test("change #64: after booking a drop-in, pay now by QR, or cash on the day; st
   await staff.getByRole("button", { name: "Send me a code" }).click();
   await staff.getByLabel("your code").fill("123456");
   await staff.getByRole("button", { name: "Log in" }).click();
-  await expect(staff.locator(".contact-row", { hasText: name })).toContainText(`says paid by QR · ${reference}`);
+  await expect(staff.locator(".contact-row", { hasText: name })).toContainText(`Says paid, not checked yet · 450,000 ₫ · ${reference}`);
 });
 
 test("change #63: a class in its last hour says Message us; Open Play on now says Happening now and can still be booked", async ({ page }) => {

@@ -2,10 +2,11 @@ import Link from "next/link";
 import { CalendarFeed } from "@/components/CalendarFeed";
 import { Notice } from "@/components/staff/Notice";
 import { AutoRefresh } from "@/components/staff/AutoRefresh";
+import { SaysPaid } from "@/components/staff/SaysPaid";
 import { FEED_TEXT, HOME_SCREEN_TEXT } from "@/lib/staff-feed-text";
 import { HomeScreenTip } from "@/components/HomeScreenTip";
 import { data, staffApi, type ContactItem } from "@/lib/data";
-import { logContactAction, undoContactAction } from "@/lib/actions/staff";
+import { clearSaysPaidAction, logContactAction, recordPaymentAction, undoContactAction } from "@/lib/actions/staff";
 import { WAY_LABEL, WAYS, wayPhrase } from "@/lib/contact-ways";
 import { formatVnd } from "@/lib/money";
 import { requireStaff } from "@/lib/staff-guard";
@@ -37,8 +38,9 @@ export default async function Dashboard({ searchParams }: PageProps<"/staff">) {
   const me = await requireStaff();
   const api = staffApi();
   const today = vnDateKey(new Date());
-  const [contacts, sessions, settings, activity] = await Promise.all([
+  const [contacts, sessions, settings, activity, toCheck] = await Promise.all([
     api.contactList(), api.timetable(vnDayStart(today), vnDayStart(addDays(today, 1))), data().settings(), api.recentActivity(7, 30),
+    me.role === "manager" ? api.saysPaidToCheck() : Promise.resolve([]),
   ]);
   const todo = contacts.filter((c) => !c.contactedAt);
   const doneToday = contacts.filter((c) => c.contactedAt);
@@ -56,6 +58,44 @@ export default async function Dashboard({ searchParams }: PageProps<"/staff">) {
         </div>
       </div>
       <Notice error={sp.error} ok={sp.managers_only ? "That page is for managers only." : sp.booked ? "Booked in." : null} />
+      {toCheck.length > 0 && (
+        // Change #65: "I've paid" is only a claim. Managers look in the bank app, then record the payment or say it didn't arrive.
+        <section className="card" style={{ display: "flex", flexDirection: "column", gap: 10, boxShadow: "inset 0 0 0 2px var(--coral)" }}>
+          <h2 className="heading sec" style={{ margin: 0 }}>check the bank <span className="muted small">({toCheck.length})</span></h2>
+          <p className="muted small" style={{ margin: 0 }}>
+            They tapped &ldquo;I&apos;ve paid&rdquo; and their class has started, but no payment is recorded. Look for the note in the bank app. Found it: record it.
+            Not there: &ldquo;Didn&apos;t pay&rdquo; (the booking stays unpaid).
+          </p>
+          {toCheck.map((x) => (
+            <div key={x.bookingId} className="list-row">
+              <span>
+                <Link href={`/staff/customers/${x.customerId}`}><strong>{x.fullName}</strong></Link>
+                {x.phone && <span className="muted small"> · {x.phone}</span>}
+                <br />
+                <span className="muted small">{x.title} · {fmtDay(x.startsAt)} · {formatVnd(x.amountDueVnd, "en")} · look for <strong>{paymentReference(x.bookingId)}</strong></span>
+              </span>
+              <div className="staff-actions">
+                <form action={recordPaymentAction} className="staff-actions">
+                  <input type="hidden" name="customerId" value={x.customerId} />
+                  <input type="hidden" name="bookingId" value={x.bookingId} />
+                  <input type="hidden" name="amount" value={x.amountDueVnd} />
+                  <input type="hidden" name="paidFor" value="drop_in" />
+                  <input type="hidden" name="back" value="/staff" />
+                  <select name="method" aria-label={`Payment method for ${x.fullName}`} className="small-select">
+                    <option value="qr">QR</option><option value="transfer">Transfer</option><option value="cash">Cash</option>
+                  </select>
+                  <button className="sbtn sbtn-sm" type="submit">Found it: record {formatVnd(x.amountDueVnd, "en")}</button>
+                </form>
+                <form action={clearSaysPaidAction}>
+                  <input type="hidden" name="bookingId" value={x.bookingId} />
+                  <input type="hidden" name="back" value="/staff" />
+                  <button className="sbtn2 sbtn-sm" type="submit">Didn&apos;t pay</button>
+                </form>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
       <div className="grid-2">
         <section className="card" style={{ flex: "3 1 420px", display: "flex", flexDirection: "column", gap: 12, boxShadow: "inset 0 0 0 2px var(--rose)" }}>
           <div className="staff-head">
@@ -74,7 +114,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/staff">) {
                   <div className="muted small">
                     {c.title} · {fmtDay(c.startsAt)}
                     {c.freeTrial ? " · free trial" : c.unpaid ? ` · pay on the day · ${formatVnd(c.amountDueVnd, "en")}` : ""}
-                    {c.saysPaidAt && <> · <span className="tag tag-new">says paid by QR · {paymentReference(c.bookingId)}</span></>}
+                    {c.saysPaidAt && <> · <SaysPaid bookingId={c.bookingId} amountVnd={c.amountDueVnd} /></>}
                   </div>
                   <div className="muted small">{c.phone} · prefers {CONTACT_LABEL[c.preferredContact]}</div>
                   {done ? (
