@@ -25,6 +25,7 @@ export const settings: StudioSettings = {
   bookingWindowDays: 31,
   hireMaxGroup: 15,
   placesHintAt: 3,
+  payTo: { bankBin: "970436", bankName: "Vietcombank", accountNumber: "0011001234567", accountName: "THE VILLAGE DEMO" },
 };
 
 export const staff: Record<string, StaffMember> = {
@@ -74,6 +75,8 @@ export type DemoBooking = {
   amountDueVnd: number;
   freeTrial: boolean;
   firstBooking: boolean;
+  /** Change #63: "I've paid" tapped (staff still check the bank). */
+  saysPaidAt?: string | null;
   contacted: { at: string; by: string; way: ContactWay } | null;
   createdAt: string;
   cancelledAt?: string;

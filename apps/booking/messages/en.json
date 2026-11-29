@@ -235,7 +235,8 @@
     "logInToSee": "Log in to see my bookings",
     "addToGoogle": "Add to Google Calendar",
     "addToApple": "Add to Apple Calendar",
-    "calendarDetails": "Your booking at The Village. See or cancel it at {url}"
+    "calendarDetails": "Your booking at The Village. See or cancel it at {url}",
+    "guestBodyPay": "We'll send the details to {email} and get in touch before your first visit."
   },
   "bookings": {
     "title": "my bookings",
@@ -253,7 +254,9 @@
       "no_show": "Missed",
       "cancelled": "Cancelled",
       "late_cancelled": "Cancelled late"
-    }
+    },
+    "payNow": "Pay now by QR",
+    "paymentSent": "Payment sent"
   },
   "cancel": {
     "title": "cancel this booking?",
@@ -346,5 +349,28 @@
     "appleBody": "Subscribe once: new bookings and changes appear in your calendar by themselves. Only class names and times are shared.",
     "subscribe": "Subscribe in Apple Calendar",
     "openApple": "Open Apple Calendar"
+  },
+  "pay": {
+    "askTitle": "Confirm your booking by paying now",
+    "askBody": "Pay {amount} by QR from your banking app. It takes a minute and your place is all set.",
+    "payNow": "Pay now by QR",
+    "noQr": "QR not working, or no Vietnamese bank account?",
+    "qrTitle": "Scan to pay {amount}",
+    "qrAlt": "QR code to pay {amount} to {bank}",
+    "qrHow": "Open your banking app and scan the code. On this phone? Take a screenshot, then choose it from your photos in the app's QR scanner. The amount and note are filled in.",
+    "bank": "Bank",
+    "accountName": "Name",
+    "accountNumber": "Account",
+    "amount": "Amount",
+    "note": "Note",
+    "copy": "Copy",
+    "copied": "Copied",
+    "iPaid": "I've paid",
+    "error": "Sorry, that didn't work. Please try again, or show us your payment at the studio.",
+    "sentTag": "Payment sent",
+    "sentBody": "Thank you! We'll check it and mark your booking as paid. See you soon.",
+    "cashTitle": "No worries!",
+    "cashBody": "We take cash too. Just pay {amount} when you arrive. See you on {day}!",
+    "qrAfterAll": "Pay by QR after all"
   }
 }

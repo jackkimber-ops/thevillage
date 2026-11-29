@@ -64,13 +64,29 @@ export async function guestBookAction(_: FormState, form: FormData): Promise<For
     const month = String(form.get(`child${i}Month`) ?? "");
     if (name) children.push({ name, birthMonth: monthOrNull(month) });
   }
+  let bookingId: string;
   try {
-    await account().guestBook({
+    bookingId = await account().guestBook({
       sessionId, fullName, phone, email, preferredContact: contact,
       language: (await getLocale()) === "vi" ? "vi" : "en", children,
     });
   } catch (e) {
     return { error: code(e) };
   }
-  redirect(`/booked/guest?session=${encodeURIComponent(sessionId)}&email=${encodeURIComponent(email)}`);
+  redirect(`/booked/guest?session=${encodeURIComponent(sessionId)}&email=${encodeURIComponent(email)}&booking=${encodeURIComponent(bookingId)}`);
+}
+
+/** Change #63: "I've paid" after paying a drop-in by QR. Staff still check the bank and record the payment. */
+export async function sayPaidAction(form: FormData) {
+  const id = String(form.get("bookingId") ?? "");
+  const guest = form.get("guest") === "1";
+  const back = String(form.get("back") ?? "/bookings");
+  const safeBack = back.startsWith("/") && !back.startsWith("//") ? back : "/bookings";
+  try {
+    if (guest) await account().guestSayPaid(id);
+    else await account().sayPaid(id);
+  } catch (e) {
+    redirect(`${safeBack}${safeBack.includes("?") ? "&" : "?"}payError=${code(e)}`);
+  }
+  redirect(safeBack);
 }

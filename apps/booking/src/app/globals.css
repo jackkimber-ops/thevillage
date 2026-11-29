@@ -369,3 +369,12 @@ a { color: var(--forrest-deep); }
 .add-cal-compact { gap: 12px; margin-top: 4px; }
 .add-cal-compact .small-link { padding: 4px 0; font-size: 13px; }
 .session-hint { margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--coral-deep); }
+
+/* Change #63: pay a drop-in by QR */
+.pay-card { display: flex; flex-direction: column; gap: 10px; }
+.pay-qr { align-self: center; width: 240px; height: 240px; border-radius: 12px; background: #fff; image-rendering: pixelated; }
+.pay-details { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; font-size: 15px; }
+.pay-details dt { color: var(--forrest-deep); opacity: .7; }
+.pay-details dd { margin: 0; font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; word-break: break-all; }
+.pay-copy { border: 1px solid var(--forrest-deep); background: transparent; color: var(--forrest-deep); border-radius: 12px; padding: 2px 10px; font: 500 13px var(--font-body), sans-serif; cursor: pointer; }
+.pay-link { border: 0; background: none; color: var(--forrest-deep); text-decoration: underline; font: 500 15px var(--font-body), sans-serif; padding: 6px 0; cursor: pointer; }

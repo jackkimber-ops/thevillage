@@ -97,6 +97,14 @@ export const supabaseStaff: StaffApi = {
     check(error);
   },
 
+  async savePayDetails(p) {
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("save_pay_details", { p: {
+      bank_bin: p.bankBin, bank_name: p.bankName, account_number: p.accountNumber, account_name: p.accountName,
+    } });
+    check(error);
+  },
+
   async staffList() {
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("staff_list");
@@ -187,14 +195,14 @@ export const supabaseStaff: StaffApi = {
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("bookings")
-      .select("id, status, parents, children, credits, unpaid, paid_at, amount_due_vnd, free_trial, first_booking, customers(id, full_name, phone), customer_packs(name), booking_children(customer_children(name))")
+      .select("id, status, parents, children, credits, unpaid, paid_at, says_paid_at, amount_due_vnd, free_trial, first_booking, customers(id, full_name, phone), customer_packs(name), booking_children(customer_children(name))")
       .eq("session_id", sessionId)
       .neq("status", "cancelled")
       .order("created_at");
     check(error);
     type Row = {
       id: string; status: BookingStatus; parents: number; children: number; credits: number; unpaid: boolean; paid_at: string | null;
-      amount_due_vnd: number; free_trial: boolean; first_booking: boolean;
+      says_paid_at: string | null; amount_due_vnd: number; free_trial: boolean; first_booking: boolean;
       customers: { id: string; full_name: string; phone: string | null };
       customer_packs: { name: string } | null;
       booking_children: Array<{ customer_children: { name: string } | null }>;
@@ -205,6 +213,7 @@ export const supabaseStaff: StaffApi = {
       children: b.children, parents: b.parents, status: b.status, unpaid: b.unpaid, paid: b.paid_at !== null,
       amountDueVnd: Number(b.amount_due_vnd), credits: b.credits, packName: b.customer_packs?.name ?? null,
       freeTrial: b.free_trial, firstBooking: b.first_booking,
+      saysPaidAt: b.unpaid && b.paid_at === null ? b.says_paid_at : null,
     }));
   },
 
@@ -212,7 +221,14 @@ export const supabaseStaff: StaffApi = {
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("contact_list");
     check(error);
+    // Change #63: who says they've paid by QR (not part of the contact_list function).
+    const ids = (data as Array<Record<string, unknown>>).map((r) => r.booking_id as string);
+    const { data: said } = ids.length
+      ? await supabase.from("bookings").select("id, says_paid_at").in("id", ids).not("says_paid_at", "is", null).is("paid_at", null)
+      : { data: [] };
+    const saidAt = new Map((said ?? []).map((x) => [x.id as string, x.says_paid_at as string]));
     return (data as Array<Record<string, unknown>>).map((r) => ({
+      saysPaidAt: saidAt.get(r.booking_id as string) ?? null,
       bookingId: r.booking_id as string, customerId: r.customer_id as string, fullName: r.full_name as string,
       phone: r.phone as string | null, preferredContact: r.preferred_contact as "whatsapp", firstBooking: r.first_booking as boolean,
       unpaid: r.unpaid as boolean, amountDueVnd: Number(r.amount_due_vnd), source: r.source as "online",
@@ -337,7 +353,7 @@ export const supabaseStaff: StaffApi = {
       supabase.from("customer_packs").select("id, name, credits, valid_from, valid_to, paused_days").eq("customer_id", id).order("valid_to"),
       supabase.from("credit_ledger").select("customer_pack_id, kind, amount, reason, created_at").eq("customer_id", id).order("id", { ascending: false }),
       supabase.from("bookings")
-        .select("id, status, unpaid, paid_at, amount_due_vnd, credits, free_trial, customer_pack_id, sessions(id, title, starts_at), booking_children(customer_children(name))")
+        .select("id, status, unpaid, paid_at, says_paid_at, amount_due_vnd, credits, free_trial, customer_pack_id, sessions(id, title, starts_at), booking_children(customer_children(name))")
         .eq("customer_id", id),
       // Only managers can read payments: everyone else gets none (RLS), so no amounts leak.
       supabase.from("payments").select("customer_pack_id, amount_vnd").eq("customer_id", id).eq("paid_for", "pack"),
@@ -352,7 +368,7 @@ export const supabaseStaff: StaffApi = {
     const { data: staffNames } = await supabase.from("staff_roles").select("user_id, display_name");
     const nameOf = (uid: string | null) => (staffNames ?? []).find((s) => s.user_id === uid)?.display_name ?? null;
     const packName = (pid: string | null) => (packs ?? []).find((p) => p.id === pid)?.name ?? null;
-    type B = { id: string; status: BookingStatus; unpaid: boolean; paid_at: string | null; amount_due_vnd: number; credits: number;
+    type B = { id: string; status: BookingStatus; unpaid: boolean; paid_at: string | null; says_paid_at: string | null; amount_due_vnd: number; credits: number;
       free_trial: boolean; customer_pack_id: string | null; sessions: { id: string; title: string; starts_at: string };
       booking_children: Array<{ customer_children: { name: string } | null }> };
     const rows = (bookings ?? []) as unknown as B[];
@@ -374,6 +390,7 @@ export const supabaseStaff: StaffApi = {
         id: b.id, sessionId: b.sessions.id, title: b.sessions.title, startsAt: b.sessions.starts_at, status: b.status,
         unpaid: b.unpaid, paid: b.paid_at !== null, amountDueVnd: Number(b.amount_due_vnd), credits: b.credits,
         packId: b.customer_pack_id, packName: packName(b.customer_pack_id), freeTrial: b.free_trial,
+        saysPaidAt: b.unpaid && b.paid_at === null ? b.says_paid_at : null,
         childNames: b.booking_children.map((x) => x.customer_children?.name).filter((n): n is string => Boolean(n)),
       })).sort((a, b) => b.startsAt.localeCompare(a.startsAt)),
       ledger: (ledger ?? []).map((l) => ({ at: l.created_at, kind: l.kind, amount: l.amount, reason: l.reason, packName: packName(l.customer_pack_id) ?? "" })),

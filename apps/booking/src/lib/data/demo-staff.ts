@@ -97,6 +97,16 @@ export const demoStaff: StaffApi = {
     void _days;
     return { ...rest, ...demoRules };
   },
+  async savePayDetails(p) {
+    await requireManager();
+    const number = p.accountNumber.replace(/[\s.-]/g, "");
+    if (!number) { settings.payTo = null; return; }
+    if (!/^\d{6}$/.test(p.bankBin) || !p.bankName.trim()) throw new ActionError("invalid_bank");
+    if (!/^\d{4,19}$/.test(number)) throw new ActionError("invalid_account_number");
+    const name = p.accountName.trim().toUpperCase();
+    if (!name || name.length > 60) throw new ActionError("invalid_account_name");
+    settings.payTo = { bankBin: p.bankBin, bankName: p.bankName.trim(), accountNumber: number, accountName: name };
+  },
   async saveSettings(s) {
     await requireManager();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.contactEmail)) throw new ActionError("invalid_email");
@@ -153,6 +163,7 @@ export const demoStaff: StaffApi = {
         children: b.childIds.length + b.unnamedChildren, parents: b.parents, status: b.status, unpaid: b.unpaid,
         paid: b.paid, amountDueVnd: b.amountDueVnd, credits: b.credits,
         packName: c.packs.find((p) => p.id === b.packId)?.name ?? null, freeTrial: b.freeTrial, firstBooking: b.firstBooking,
+        saysPaidAt: b.unpaid && !b.paid ? b.saysPaidAt ?? null : null,
       };
     });
   },
@@ -172,6 +183,7 @@ export const demoStaff: StaffApi = {
           freeTrial: b.freeTrial, children: b.childIds.length + b.unnamedChildren, sessionId: s.id, title: s.title, startsAt: s.startsAt,
           contactedAt: b.contacted?.at ?? null, contactedBy: b.contacted?.by ?? null, contactedWay: b.contacted?.way ?? null,
           tries: tries.length, lastTry: last ? { at: last.at, by: last.staffName, way: last.way! } : null,
+          saysPaidAt: b.unpaid && !b.paid ? b.saysPaidAt ?? null : null,
         };
       })
       .filter((x) => new Date(x.startsAt) > new Date())
@@ -404,6 +416,7 @@ export const demoStaff: StaffApi = {
         const s = store.sessions.find((x) => x.id === b.sessionId)!;
         return { id: b.id, sessionId: s.id, title: s.title, startsAt: s.startsAt, status: b.status, unpaid: b.unpaid, paid: b.paid,
           amountDueVnd: b.amountDueVnd, credits: b.credits, packId: b.packId, packName: packName(b.packId), freeTrial: b.freeTrial,
+          saysPaidAt: b.unpaid && !b.paid ? b.saysPaidAt ?? null : null,
           childNames: c.children.filter((k) => b.childIds.includes(k.id)).map((k) => k.name) };
       }).sort((a, b) => b.startsAt.localeCompare(a.startsAt)),
       ledger: c.ledger.map((l) => ({ at: l.at, kind: l.kind, amount: l.amount, reason: l.reason, packName: packName(l.packId) ?? "" })).reverse(),

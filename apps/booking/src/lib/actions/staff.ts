@@ -6,6 +6,7 @@ import { ActionError, staffApi, type ContactMethod, type ContactWay } from "@/li
 import { WAYS } from "@/lib/contact-ways";
 import { isEmail, toE164 } from "@/lib/phone";
 import { parseVnd } from "@/lib/vnd";
+import { BANKS } from "@/lib/vietqr";
 
 export type StaffFormState = { error?: string; ok?: string } | undefined;
 const code = (e: unknown) => (e instanceof ActionError ? e.code : "generic");
@@ -61,6 +62,19 @@ export async function saveSettingsAction(_: StaffFormState, form: FormData): Pro
   }
   revalidatePath("/", "layout");
   return { ok: "Saved. The booking site uses the new settings straight away; the website within the hour." };
+}
+
+// Change #63: the account drop-ins pay into by QR (managers).
+export async function savePayDetailsAction(_: StaffFormState, form: FormData): Promise<StaffFormState> {
+  const bin = str(form, "bankBin");
+  const bank = BANKS.find((b) => b.bin === bin);
+  try {
+    await staffApi().savePayDetails({ bankBin: bin, bankName: bank?.name ?? "", accountNumber: str(form, "accountNumber"), accountName: str(form, "accountName") });
+  } catch (e) {
+    return { error: code(e) };
+  }
+  revalidatePath("/", "layout");
+  return { ok: str(form, "accountNumber") ? "Saved. Drop-ins are now asked to pay by QR when they book." : "QR payment switched off. Drop-ins pay on the day." };
 }
 
 // S2 Staff page (managers).

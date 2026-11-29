@@ -133,9 +133,13 @@ test("without a pack the booking is pay on the day", async ({ page }) => {
   await openBookableClass(page);
   await expect(page.locator(".pay-box")).toContainText("450,000 ₫");
   await page.getByRole("button", { name: "Confirm booking" }).click();
-  await expect(page.locator(".card").first()).toContainText("Pay on the day");
+  // Change #63: with the studio's QR set up, they're asked to pay now (cash on the day still fine).
+  await expect(page.getByText("Confirm your booking by paying now")).toBeVisible();
   await page.goto("/bookings");
   await expect(page.locator(".booking-row")).toContainText("450,000 ₫");
+  await expect(page.locator(".booking-row")).toContainText("Pay on the day");
+  await page.getByRole("link", { name: "Pay now by QR" }).click();
+  await expect(page.getByRole("img", { name: /QR code to pay 450,000 ₫/ })).toBeVisible();
 });
 
 test("open play: add a child, 150,000 per child", async ({ page }) => {

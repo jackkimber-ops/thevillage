@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { AddToCalendar } from "@/components/AddToCalendar";
 import { googleCalendarUrl } from "@/lib/calendar-links";
 import { HomeScreenTip } from "@/components/HomeScreenTip";
+import { PayCard } from "@/components/PayCard";
 import { TopBar } from "@/components/TopBar";
 import { account, data } from "@/lib/data";
 import { cancelCutoff } from "@/lib/cutoff";
@@ -12,8 +13,9 @@ import { formatVnd } from "@/lib/money";
 import { formatDayLong, formatTime, formatTimeRange, vnDateKey, formatDayShort, nowMs } from "@/lib/time";
 
 // C9 Booked.
-export default async function BookedPage({ params }: PageProps<"/booked/[id]">) {
+export default async function BookedPage({ params, searchParams }: PageProps<"/booked/[id]">) {
   const { id } = await params;
+  const sp = await searchParams;
   const me = await requireCustomer(`/booked/${id}`);
   const t = await getTranslations("booked");
   const locale = await getLocale();
@@ -22,6 +24,8 @@ export default async function BookedPage({ params }: PageProps<"/booked/[id]">) 
   if (!b) notFound();
   const cutoff = cancelCutoff(b.session.startsAt, settings.cancelCutoffTime);
   const who = [t("you"), ...b.childNames].join(" + ");
+  // Change #63: an unpaid drop-in is asked to pay now by QR (when the studio has set up its account).
+  const payNow = b.unpaid && b.status === "booked" && settings.payTo !== null && new Date(b.session.endsAt).getTime() > nowMs();
   return (
     <div className="page">
       <TopBar />
@@ -33,13 +37,17 @@ export default async function BookedPage({ params }: PageProps<"/booked/[id]">) 
           <div className="muted">{formatDayLong(vnDateKey(b.session.startsAt), locale)} · {formatTimeRange(b.session.startsAt, b.session.endsAt, locale)}</div>
           <div style={{ marginTop: 6 }}>{who}</div>
           <div style={{ marginTop: 8 }}>
-            {b.unpaid ? (
+            {payNow ? null : b.unpaid ? (
               <span className="row"><span className="tag tag-pay">{t("payOnTheDay")}</span><strong>{formatVnd(b.amountDueVnd, locale)}</strong></span>
             ) : b.packName ? (
               <span className="muted small">{t("fromPack", { n: b.credits, pack: b.packName })}</span>
             ) : null}
           </div>
         </div>
+        {payNow && (
+          <PayCard payTo={settings.payTo} booking={{ id: b.id, amountDueVnd: b.amountDueVnd, startsAt: b.session.startsAt, saysPaidAt: b.saysPaidAt }}
+            guest={false} back={`/booked/${b.id}`} error={typeof sp.payError === "string" ? sp.payError : undefined} />
+        )}
         <p className="muted small" style={{ margin: 0 }}>
           {nowMs() < cutoff.getTime()
             ? t("freeCancel", { time: formatTime(cutoff, locale), day: formatDayShort(vnDateKey(cutoff), locale) })
