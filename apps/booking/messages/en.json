@@ -205,7 +205,8 @@
     "freeCancel": "Free cancellation until {time} on {day}.",
     "cantCancel": "This booking can't be cancelled online.",
     "messageIfChange": "Message us if your plans change.",
-    "confirm": "Confirm booking"
+    "confirm": "Confirm booking",
+    "payHowQr": "Pay now by QR after booking, or cash on the day."
   },
   "guest": {
     "payOnTheDay": "Pay on the day",
@@ -217,7 +218,8 @@
     "childHint": "Name and month/year of birth, up to 2",
     "submit": "Book, pay on the day",
     "smallPrint": "We'll get in touch before your first visit to say hello. Free cancellation until {time} the evening before. By booking you agree to our <privacy>privacy policy</privacy> and <terms>cancellation terms</terms>.",
-    "removeChildN": "Remove child {n}"
+    "removeChildN": "Remove child {n}",
+    "payHowQr": "Pay now by QR after booking, or cash on the day."
   },
   "booked": {
     "you": "You",

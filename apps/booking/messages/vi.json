@@ -206,7 +206,8 @@
     "freeCancel": "Huỷ miễn phí trước {time} ngày {day}.",
     "cantCancel": "Không thể huỷ chỗ này trực tuyến.",
     "messageIfChange": "Hãy nhắn cho chúng tôi nếu bạn thay đổi kế hoạch.",
-    "confirm": "Xác nhận đặt chỗ"
+    "confirm": "Xác nhận đặt chỗ",
+    "payHowQr": "Thanh toán bằng QR sau khi đặt, hoặc tiền mặt vào hôm đó."
   },
   "guest": {
     "payOnTheDay": "Trả tại studio",
@@ -218,7 +219,8 @@
     "childHint": "Tên và tháng/năm sinh, tối đa 2",
     "submit": "Đặt chỗ, trả tại studio",
     "smallPrint": "Chúng tôi sẽ liên hệ trước buổi đầu tiên để chào bạn. Huỷ miễn phí trước {time} tối hôm trước. Khi đặt chỗ, bạn đồng ý với <privacy>chính sách bảo mật</privacy> và <terms>điều khoản huỷ</terms>.",
-    "removeChildN": "Xoá bé {n}"
+    "removeChildN": "Xoá bé {n}",
+    "payHowQr": "Thanh toán bằng QR sau khi đặt, hoặc tiền mặt vào hôm đó."
   },
   "booked": {
     "you": "Bạn",

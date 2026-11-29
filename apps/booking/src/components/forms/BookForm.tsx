@@ -15,6 +15,8 @@ type Props = {
   packs: Array<{ name: string; remaining: number; lastDay: string }>;
   dropIn: string | null;
   dropInVnd: number | null;
+  /** Change #63: the studio's QR is set up, so drop-ins are asked to pay now after booking. */
+  qrSetUp?: boolean;
   cutoffText: string;
   afterCutoff: boolean;
   back: string;
@@ -89,9 +91,9 @@ export function BookForm(p: Props) {
         </div>
       ) : p.dropInVnd !== null && (needed > 0 || p.kind === "workshop") ? (
         <div className="card pay-box">
-          <span className="tag tag-pay">{t("payOnTheDay")}</span>
+          {!(p.qrSetUp && !openPlay) && <span className="tag tag-pay">{t("payOnTheDay")}</span>}
           <strong>{formatVnd(p.dropInVnd * Math.max(openPlay ? chosen.length : 1, 1), locale)}</strong>
-          <span className="muted small">{t("payHow")}</span>
+          <span className="muted small">{p.qrSetUp && !openPlay ? t("payHowQr") : t("payHow")}</span>
         </div>
       ) : null}
 

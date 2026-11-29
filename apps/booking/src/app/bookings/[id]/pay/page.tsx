@@ -17,7 +17,7 @@ export default async function PayPage({ params, searchParams }: PageProps<"/book
   const [bookings, settings] = await Promise.all([account().myBookings(), data().settings()]);
   const b = bookings.find((x) => x.id === id);
   if (!b) notFound();
-  if (!b.unpaid || b.status !== "booked" || !settings.payTo || new Date(b.session.endsAt).getTime() <= nowMs()) redirect("/bookings");
+  if (!b.unpaid || b.status !== "booked" || b.session.kind === "open_play" || !settings.payTo || new Date(b.session.endsAt).getTime() <= nowMs()) redirect("/bookings");
   return (
     <div className="page">
       <TopBar />
