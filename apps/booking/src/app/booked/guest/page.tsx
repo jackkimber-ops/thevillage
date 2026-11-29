@@ -18,7 +18,7 @@ export default async function GuestBookedPage({ searchParams }: PageProps<"/book
     data().settings(),
     typeof sp.booking === "string" ? account().guestBookingToPay(sp.booking) : Promise.resolve(null),
   ]);
-  const payNow = toPay !== null && settings.payTo !== null && s?.kind !== "open_play"; // open play stays pay on the day
+  const payNow = toPay !== null && settings.payTo !== null; // classes and Open Play (150,000 per child) alike
   const back = `/booked/guest?${new URLSearchParams({ session: s?.id ?? "", email, booking: toPay?.id ?? "" })}`;
   return (
     <div className="page">

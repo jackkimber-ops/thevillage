@@ -91,9 +91,9 @@ export function BookForm(p: Props) {
         </div>
       ) : p.dropInVnd !== null && (needed > 0 || p.kind === "workshop") ? (
         <div className="card pay-box">
-          {!(p.qrSetUp && !openPlay) && <span className="tag tag-pay">{t("payOnTheDay")}</span>}
+          {!p.qrSetUp && <span className="tag tag-pay">{t("payOnTheDay")}</span>}
           <strong>{formatVnd(p.dropInVnd * Math.max(openPlay ? chosen.length : 1, 1), locale)}</strong>
-          <span className="muted small">{p.qrSetUp && !openPlay ? t("payHowQr") : t("payHow")}</span>
+          <span className="muted small">{p.qrSetUp ? t("payHowQr") : t("payHow")}</span>
         </div>
       ) : null}
 

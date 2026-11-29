@@ -23,9 +23,9 @@ export default async function GuestPage({ params }: PageProps<"/classes/[id]/gue
           <div style={{ fontSize: 14 }}>{formatDayShort(vnDateKey(s.startsAt), locale)} · {formatTimeRange(s.startsAt, s.endsAt, locale)}</div>
           {s.priceVnd !== null && (
             <div className="row" style={{ marginTop: 6 }}>
-              {!(settings.payTo && s.kind !== "open_play") && <span className="tag tag-pay">{t("payOnTheDay")}</span>}
+              {!settings.payTo && <span className="tag tag-pay">{t("payOnTheDay")}</span>}
               <strong className="small">{s.kind === "open_play" ? t("perChild", { price: formatVnd(s.priceVnd, locale) }) : formatVnd(s.priceVnd, locale)}</strong>
-              {settings.payTo && s.kind !== "open_play" && <span className="muted small">{t("payHowQr")}</span>}
+              {settings.payTo && <span className="muted small">{t("payHowQr")}</span>}
             </div>
           )}
         </div>

@@ -52,7 +52,7 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
             <div className="row" style={{ marginTop: 4, flexWrap: "wrap" }}>
               <span className="tag tag-pay">{t("payOnTheDay")}</span><strong className="small">{formatVnd(b.amountDueVnd, locale)}</strong>
               {/* Change #63: pay before the day by QR */}
-              {upcomingRow && settings.payTo && b.session.kind !== "open_play" && <Link className="small-link" href={`/bookings/${b.id}/pay`}>{t("payNow")}</Link>}
+              {upcomingRow && settings.payTo && <Link className="small-link" href={`/bookings/${b.id}/pay`}>{t("payNow")}</Link>}
             </div>
           ) : !upcomingRow ? (
             <div className="muted small">{t(`status.${b.status}`)}</div>

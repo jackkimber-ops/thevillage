@@ -263,6 +263,28 @@ test("change #45: the terms and privacy policy, in English and Vietnamese, with 
   await expect(page.getByText(/2 năm kể từ lần bạn đến gần nhất/)).toBeVisible();
 });
 
+test("change #63: an Open Play drop-in as a guest is asked to pay 150,000 by QR too", async ({ page }) => {
+  await page.goto("/classes?filter=open-play");
+  const thisWeek = await page.locator(".stepper strong").textContent();
+  await page.getByRole("link", { name: "Next week", exact: true }).click();
+  await expect(page.locator(".stepper strong")).not.toHaveText(thisWeek!);
+  await page.locator(".session-card", { hasNot: page.locator(".full-label") }).first().getByRole("link").click();
+  await page.getByRole("link", { name: "Book open play" }).click();
+  await page.getByRole("link", { name: "Book as a guest" }).click();
+  await page.getByLabel("Your name").fill(`QR Play ${Date.now()}`);
+  await page.getByLabel("Mobile number").fill(`09${String(Date.now()).slice(-8)}`);
+  await page.getByRole("button", { name: "Zalo" }).click();
+  await page.getByLabel("Email").fill(`play${Date.now()}@example.com`);
+  await page.getByLabel(/Child's name|Name of your child|Child.*name/i).first().fill("Bao");
+  await expect(page.getByText("Pay now by QR after booking, or cash on the day.")).toBeVisible();
+  await page.getByRole("button", { name: /^Book/ }).click();
+  await expect(page.getByRole("heading", { name: "you're booked" })).toBeVisible();
+  await expect(page.getByText("Confirm your booking by paying now")).toBeVisible();
+  await expect(page.getByText(/150,000 ₫ · takes a minute/)).toBeVisible();
+  await page.getByRole("button", { name: "Pay now by QR" }).click();
+  await expect(page.getByRole("img", { name: /QR code to pay 150,000 ₫ to Vietcombank/ })).toBeVisible();
+});
+
 test("change #63: after booking a drop-in, pay now by QR, or cash on the day; staff see 'says paid by QR'", async ({ page, browser }) => {
   const name = `QR ${Date.now()}`;
   await page.goto("/classes?filter=classes");
