@@ -11,7 +11,10 @@
 - 21 Oct: **visual style v1**: a style sheet plus 5 key screens in the brand (login, timetable, confirm a class, staff dashboard, website top), as a new row at the bottom of the preview canvas.
 - 21 Oct: owners approved the visual style ("design looks good"). **Designs v2:** brand style applied to all 29 screens.
 
-## Update (29 Nov): last-minute classes, Open Play as a drop-in
+## Update (29 Nov): pay by QR, last-minute classes, Open Play as a drop-in
+
+- **Pay a drop-in by QR** (change #64, PR #95, migration `20261129000002_pay_by_qr`; **live**). After booking a class (450,000 ₫) or an Open Play drop-in (150,000 ₫ per child), "you're booked" asks the customer to confirm by paying now with a VietQR code (amount and a reference like "VILLAGE 3F9A2C" filled in); "QR not working?" says cash on the day is fine. The account (Techcombank, "HO KINH DOANH THE VILLAGE") is set in Settings → pay by QR (managers can change or switch it off; data file `20261129-pay-by-qr-account.sql`). "I've paid" only flags the booking: **no payment is recorded until a manager checks the bank**.
+- **Checking "I've paid"** (change #65, migration `20261129000003_says_paid_check`): staff screens say "Says paid, not checked yet · amount · reference", and managers get a **check the bank** list on the dashboard: says-paid bookings whose class has started with no payment recorded (14 days), with **Found it: record** and **Didn't pay**.
 
 - **Change #63** (Jack: the booking site showed "Closed" inside the last hour; Open Play is a drop-in people may decide to pop into late). **Classes** still close online 1 hour before the start, but now show a **Message us** button (the menu's Zalo / WhatsApp / Messenger / email chooser) with "Starts soon: ask if there's a spot"; "In progress" while on and "Finished" after. **Open Play** stays **bookable until 30 minutes before it ends, also after it starts** (Settings: "Open Play: online booking closes", 30 minutes to start, 0 = until the end) and says "Starting soon · come and join us" (from an hour before), "Happening now · come and join us", then "Closing soon · N min left" with no Book button; "Full" always wins. Open Play booked within an hour of the start is left off the call-to-confirm list. The Vietnamese wording is my draft: **a native speaker should read it**.
 

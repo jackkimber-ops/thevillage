@@ -109,6 +109,19 @@ export interface ContactItem {
   saysPaidAt: string | null;
 }
 
+/** Change #65: someone tapped "I've paid", their class has started and no payment is recorded: check the bank. */
+export interface SaysPaidItem {
+  bookingId: string;
+  customerId: string;
+  fullName: string;
+  phone: string | null;
+  sessionId: string;
+  title: string;
+  startsAt: string;
+  amountDueVnd: number;
+  saysPaidAt: string;
+}
+
 /** Change #49: a booking made or cancelled, for the dashboard's latest bookings. */
 export interface ActivityItem {
   at: string;
@@ -270,6 +283,10 @@ export interface StaffApi {
   sellPack(d: { customerId: string; packTypeId: string; method: "qr" | "transfer" | "cash"; validFrom: string | null; countPaidDropIns?: boolean }): Promise<string>;
   /** Managers: today's drop-ins already paid for, which a pack sold now could count instead. */
   paidDropInsToday(customerId: string): Promise<PaidDropIn[]>;
+  /** Managers: bookings tagged "says paid" whose class has started and that still have no payment recorded (change #65). */
+  saysPaidToCheck(): Promise<SaysPaidItem[]>;
+  /** Managers: checked the bank and it isn't there: take the "says paid" tag off (the booking stays unpaid). */
+  clearSaysPaid(bookingId: string): Promise<void>;
   /** Managers: record a payment against a pack that was given or added without one (change #62). */
   recordPackPayment(d: { customerPackId: string; amountVnd: number; method: "qr" | "transfer" | "cash"; note: string | null }): Promise<void>;
   recordPayment(d: { customerId: string | null; amountVnd: number; method: "qr" | "transfer" | "cash"; paidFor: "drop_in" | "private_hire" | "workshop" | "other"; bookingId: string | null; sessionId?: string | null; note: string | null }): Promise<void>;

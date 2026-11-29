@@ -484,6 +484,25 @@ export const demoStaff: StaffApi = {
       .filter(({ s }) => vnDateKey(s.startsAt) === today && kindOf(s) === "class")
       .map(({ b, s }) => ({ bookingId: b.id, title: s.title, startsAt: s.startsAt, sessionTypeId: s.sessionTypeId, amountVnd: b.amountDueVnd }));
   },
+  async saysPaidToCheck() {
+    await requireManager();
+    const now = Date.now();
+    return store.bookings
+      .filter((b) => b.saysPaidAt && b.unpaid && !b.paid && ["booked", "attended"].includes(b.status))
+      .map((b) => ({ b, s: store.sessions.find((x) => x.id === b.sessionId)!, c: store.customers.get(b.customerId) }))
+      .filter(({ s }) => new Date(s.startsAt).getTime() <= now && new Date(s.startsAt).getTime() > now - 14 * 86_400_000)
+      .map(({ b, s, c }) => ({
+        bookingId: b.id, customerId: b.customerId, fullName: c?.fullName ?? "", phone: c?.phone ?? null, sessionId: s.id, title: s.title,
+        startsAt: s.startsAt, amountDueVnd: b.amountDueVnd, saysPaidAt: b.saysPaidAt!,
+      }))
+      .sort((x, y) => x.startsAt.localeCompare(y.startsAt));
+  },
+  async clearSaysPaid(id) {
+    await requireManager();
+    const b = store.bookings.find((x) => x.id === id);
+    if (!b || !b.saysPaidAt || !b.unpaid || b.paid) throw new ActionError("booking_not_found");
+    b.saysPaidAt = null;
+  },
   async recordPackPayment(d) {
     const by = await requireManager();
     if (!Number.isInteger(d.amountVnd) || d.amountVnd <= 0) throw new ActionError("invalid_amount");

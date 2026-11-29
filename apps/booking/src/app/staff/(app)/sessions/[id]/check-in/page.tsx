@@ -8,7 +8,7 @@ import { formatVnd } from "@/lib/money";
 import { requireStaff } from "@/lib/staff-guard";
 import { sessionLine } from "@/lib/staff-format";
 import { formatDayShort, formatTime, vnDateKey } from "@/lib/time";
-import { paymentReference } from "@/lib/vietqr";
+import { SaysPaid } from "@/components/staff/SaysPaid";
 
 // S12 Check-in list: mark who came, no-shows and late cancellations; managers record payments.
 export default async function CheckIn({ params, searchParams }: PageProps<"/staff/sessions/[id]/check-in">) {
@@ -47,7 +47,7 @@ export default async function CheckIn({ params, searchParams }: PageProps<"/staf
                 {r.freeTrial && <span className="tag tag-new">Free trial</span>}
                 {r.firstBooking && <span className="tag tag-new">First visit</span>}
                 {r.unpaid && !r.paid && <><span className="tag tag-pay">Pay on the day</span><strong className="small">{formatVnd(r.amountDueVnd, "en")}</strong></>}
-                {r.saysPaidAt && <span className="tag tag-new" title="They tapped I've paid: check the bank for this note, then record the payment">Says paid by QR · {paymentReference(r.bookingId)}</span>}
+                {r.saysPaidAt && <SaysPaid bookingId={r.bookingId} amountVnd={r.amountDueVnd} />}
                 {r.unpaid && r.paid && <span className="tag tag-ok">Paid</span>}
                 {r.credits > 0 && <span className="muted small">{r.credits} credit · {r.packName}</span>}
                 {["late_cancelled", "no_show"].includes(r.status) && <span className="tag tag-warn">{r.status === "no_show" ? "No-show" : "Late cancel"}</span>}

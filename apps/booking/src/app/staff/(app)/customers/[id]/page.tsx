@@ -9,7 +9,7 @@ import { WAY_LABEL } from "@/lib/contact-ways";
 import { formatVnd } from "@/lib/money";
 import { requireStaff } from "@/lib/staff-guard";
 import { addDays, formatDayShort, formatTime, vnDateKey, thisMonthVn } from "@/lib/time";
-import { paymentReference } from "@/lib/vietqr";
+import { SaysPaid } from "@/components/staff/SaysPaid";
 
 const CONTACT = { whatsapp: "WhatsApp", zalo: "Zalo", call: "Call" } as const;
 const OUTCOME = { contacted: "Contacted", no_answer: "No answer", undone: "Contacted undone, back on the list" } as const;
@@ -251,7 +251,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
                   <Link href={`/staff/sessions/${b.sessionId}`}><strong>{b.title}</strong></Link> · {formatDayShort(vnDateKey(b.startsAt), "en")} {formatTime(b.startsAt, "en")}
                   {b.childNames.length > 0 && ` · + ${b.childNames.join(", ")}`}
                   <br />
-                  {b.freeTrial ? <span className="tag tag-new">Free trial</span> : b.unpaid && !b.paid ? <><span className="tag tag-pay">Pay on the day · {formatVnd(b.amountDueVnd, "en")}</span>{b.saysPaidAt && <> <span className="tag tag-new">Says paid by QR · {paymentReference(b.id)}</span></>}</> : b.unpaid && b.paid ? <span className="tag tag-ok">Paid · {formatVnd(b.amountDueVnd, "en")}</span> : <span className="muted small">{b.credits} credit · {b.packName}</span>}
+                  {b.freeTrial ? <span className="tag tag-new">Free trial</span> : b.unpaid && !b.paid ? <><span className="tag tag-pay">Pay on the day · {formatVnd(b.amountDueVnd, "en")}</span>{b.saysPaidAt && <> <SaysPaid bookingId={b.id} amountVnd={b.amountDueVnd} /></>}</> : b.unpaid && b.paid ? <span className="tag tag-ok">Paid · {formatVnd(b.amountDueVnd, "en")}</span> : <span className="muted small">{b.credits} credit · {b.packName}</span>}
                 </span>
                 <div className="staff-actions">
                   {/* Paid before the day (e.g. by transfer): managers record it here instead of at check-in. */}

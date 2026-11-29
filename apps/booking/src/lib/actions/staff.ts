@@ -218,6 +218,16 @@ export async function recordPaymentAction(form: FormData) {
   revalidatePath(back(form, "/staff"));
 }
 
+// Change #65: checked the bank and the payment isn't there: take the "says paid" tag off.
+export async function clearSaysPaidAction(form: FormData) {
+  try {
+    await staffApi().clearSaysPaid(str(form, "bookingId"));
+  } catch (e) {
+    redirect(`${back(form, "/staff")}?error=${code(e)}`);
+  }
+  revalidatePath(back(form, "/staff"));
+}
+
 // Change #62: a payment recorded against a pack after it was given or added.
 export async function recordPackPaymentAction(form: FormData) {
   const amount = parseVnd(str(form, "amount")); // "750k", "750,000"

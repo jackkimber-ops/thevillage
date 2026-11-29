@@ -50,7 +50,7 @@ export default async function SessionPage({ params, searchParams }: PageProps<"/
           {active.slice(0, 8).map((r) => (
             <div key={r.bookingId} className="list-row">
               <span><Link href={`/staff/customers/${r.customerId}`}>{r.fullName}</Link>{r.childNames.length > 0 && ` + ${r.childNames.join(", ")}`}</span>
-              <span className={`tag ${r.freeTrial ? "tag-new" : r.unpaid && !r.paid ? "tag-pay" : "tag-ok"}`}>{r.freeTrial ? "free trial" : r.unpaid && !r.paid ? (r.saysPaidAt ? "says paid by QR" : "Pay on the day") : r.credits ? "credit" : "paid"}</span>
+              <span className={`tag ${r.freeTrial ? "tag-new" : r.unpaid && !r.paid ? "tag-pay" : "tag-ok"}`}>{r.freeTrial ? "free trial" : r.unpaid && !r.paid ? (r.saysPaidAt ? "says paid, not checked" : "Pay on the day") : r.credits ? "credit" : "paid"}</span>
             </div>
           ))}
           {active.length > 8 && <span className="muted small">+ {active.length - 8} more</span>}
