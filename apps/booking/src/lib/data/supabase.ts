@@ -94,6 +94,8 @@ export const supabaseData: DataSource = {
       bookingWindowDays: intervalDays(String(data.booking_window)),
       hireMaxGroup: data.hire_max_group ?? 15,
       placesHintAt: data.places_hint_at ?? 3,
+      payFirstNewCustomers: data.pay_first_new_customers ?? false,
+      payHoldMinutes: data.pay_hold_minutes ?? 30,
       payTo: data.pay_bank_bin && data.pay_account_number
         ? { bankBin: data.pay_bank_bin, bankName: data.pay_bank_name ?? "", accountNumber: data.pay_account_number, accountName: data.pay_account_name ?? "" }
         : null,

@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { vnDateKey } from "@/lib/time";
 import { demoEmail } from "./demo-account";
 import {
-  addPack, book, cancel, demoClosures, demoContactLog, instructorName, kindOf, packTypes, sessionTypes, settings, staff, store, taken, type DemoSession,
+  addPack, book, cancel, confirmHeld, demoClosures, demoContactLog, instructorName, kindOf, packTypes, releaseHolds, sessionTypes, settings, staff, store, taken, type DemoSession,
 } from "./demo-store";
 import { ActionError } from "./types";
 import type { ActivityItem, EditableSettings, MoneyRow, StaffApi, StaffMember, StaffSession } from "./staff-types";
@@ -97,8 +97,15 @@ export const demoStaff: StaffApi = {
     void _days;
     return { ...rest, ...demoRules };
   },
+  async confirmPending(id) {
+    await requireManager();
+    const b = store.bookings.find((x) => x.id === id);
+    if (!b || b.status !== "pending_payment") throw new ActionError("booking_not_found");
+    confirmHeld(b);
+  },
   async savePayDetails(p) {
     await requireManager();
+    settings.payFirstNewCustomers = p.payFirstNewCustomers;
     const number = p.accountNumber.replace(/[\s.-]/g, "");
     if (!number) { settings.payTo = null; return; }
     if (!/^\d{6}$/.test(p.bankBin) || !p.bankName.trim()) throw new ActionError("invalid_bank");
@@ -170,9 +177,10 @@ export const demoStaff: StaffApi = {
   },
   async contactList() {
     await requireStaff();
+    releaseHolds();
     const today = vnDateKey(new Date());
     return store.bookings
-      .filter((b) => b.status === "booked" && (!b.contacted || vnDateKey(b.contacted.at) === today) && (b.firstBooking || (b.unpaid && !b.paid)))
+      .filter((b) => (b.status === "booked" || (b.status === "pending_payment" && b.cantPayAt)) && (!b.contacted || vnDateKey(b.contacted.at) === today) && (b.firstBooking || (b.unpaid && !b.paid)))
       .map((b) => {
         const s = store.sessions.find((x) => x.id === b.sessionId)!;
         const c = store.customers.get(b.customerId)!;
@@ -185,10 +193,11 @@ export const demoStaff: StaffApi = {
           contactedAt: b.contacted?.at ?? null, contactedBy: b.contacted?.by ?? null, contactedWay: b.contacted?.way ?? null,
           tries: tries.length, lastTry: last ? { at: last.at, by: last.staffName, way: last.way! } : null,
           saysPaidAt: b.unpaid && !b.paid ? b.saysPaidAt ?? null : null,
+          cantPayAt: b.status === "pending_payment" ? b.cantPayAt ?? null : null, holdUntil: b.status === "pending_payment" ? b.payHoldUntil ?? null : null,
         };
       })
       .filter((x) => new Date(x.startsAt) > new Date())
-      .sort((a, b) => Number(a.contactedAt !== null) - Number(b.contactedAt !== null) || a.startsAt.localeCompare(b.startsAt));
+      .sort((a, b) => Number(a.cantPayAt === null) - Number(b.cantPayAt === null) || Number(a.contactedAt !== null) - Number(b.contactedAt !== null) || a.startsAt.localeCompare(b.startsAt));
   },
   async logContact(id, way, outcome) {
     const m = await requireStaff();
@@ -490,7 +499,8 @@ export const demoStaff: StaffApi = {
     return store.bookings
       .filter((b) => b.saysPaidAt && b.unpaid && !b.paid && ["booked", "attended"].includes(b.status))
       .map((b) => ({ b, s: store.sessions.find((x) => x.id === b.sessionId)!, c: store.customers.get(b.customerId) }))
-      .filter(({ s }) => new Date(s.startsAt).getTime() <= now && new Date(s.startsAt).getTime() > now - 14 * 86_400_000)
+      // Change #66: bookings made under pay-to-confirm are checked straight away, the others once the class has started.
+      .filter(({ b, s }) => (new Date(s.startsAt).getTime() <= now || b.payFirst) && new Date(s.startsAt).getTime() > now - 14 * 86_400_000)
       .map(({ b, s, c }) => ({
         bookingId: b.id, customerId: b.customerId, fullName: c?.fullName ?? "", phone: c?.phone ?? null, sessionId: s.id, title: s.title,
         startsAt: s.startsAt, amountDueVnd: b.amountDueVnd, saysPaidAt: b.saysPaidAt!,
@@ -517,7 +527,7 @@ export const demoStaff: StaffApi = {
     const b = d.bookingId ? store.bookings.find((x) => x.id === d.bookingId) : undefined;
     const s = store.sessions.find((x) => x.id === (d.sessionId ?? b?.sessionId));
     logMoney(by, { amountVnd: d.amountVnd, method: d.method, paidFor: d.paidFor, customerName: d.customerId ? store.customers.get(d.customerId)?.fullName ?? null : null, note: d.note, what: s?.title ?? null });
-    if (b) b.paid = true;
+    if (b) { b.paid = true; confirmHeld(b); }
     if (d.sessionId) (demoPayments[d.sessionId] ??= []).push({ amountVnd: d.amountVnd, method: d.method, note: d.note, recordedAt: new Date().toISOString() });
   },
   async hirePayments(sessionId) {

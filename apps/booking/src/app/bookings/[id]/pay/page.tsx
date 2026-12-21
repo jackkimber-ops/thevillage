@@ -17,7 +17,8 @@ export default async function PayPage({ params, searchParams }: PageProps<"/book
   const [bookings, settings] = await Promise.all([account().myBookings(), data().settings()]);
   const b = bookings.find((x) => x.id === id);
   if (!b) notFound();
-  if (!b.unpaid || b.status !== "booked" || !settings.payTo || new Date(b.session.endsAt).getTime() <= nowMs()) redirect("/bookings");
+  const pending = b.status === "pending_payment";
+  if (!b.unpaid || (b.status !== "booked" && !pending) || !settings.payTo || new Date(b.session.endsAt).getTime() <= nowMs()) redirect("/bookings");
   return (
     <div className="page">
       <TopBar />
@@ -27,7 +28,8 @@ export default async function PayPage({ params, searchParams }: PageProps<"/book
           <div className="muted">{formatDayLong(vnDateKey(b.session.startsAt), locale)} · {formatTimeRange(b.session.startsAt, b.session.endsAt, locale)}</div>
         </div>
         <PayCard payTo={settings.payTo} booking={{ id: b.id, amountDueVnd: b.amountDueVnd, startsAt: b.session.startsAt, saysPaidAt: b.saysPaidAt }}
-          guest={false} back={`/bookings/${b.id}/pay`} startOpen error={typeof sp.payError === "string" ? sp.payError : undefined} />
+          guest={false} back={`/bookings/${b.id}/pay`} startOpen error={typeof sp.payError === "string" ? sp.payError : undefined}
+          pending={pending} cantPayAt={b.cantPayAt} holdUntil={b.payHoldUntil} />
         <Link className="link-center" href={`/bookings#booking-${b.id}`}>{t("title")}</Link>
       </main>
     </div>

@@ -7,7 +7,7 @@ import { formatDayLong, formatDayShort, formatTime, vnDateKey } from "@/lib/time
 // unpaid drop-ins also ask someone to get in touch. Staff-facing, so English only (like the staff app).
 
 export interface StaffAlert {
-  event?: "booked" | "cancelled" | "late_cancelled";
+  event?: "booked" | "cancelled" | "late_cancelled" | "cant_pay";
   first: boolean;
   fullName: string;
   phone: string | null;
@@ -27,6 +27,11 @@ export interface StaffAlert {
   by?: string | null;
   creditBack?: boolean;
   reason?: string | null;
+  /** Change #66: a booking confirmed by paying by QR (not checked yet), with the note to look for in the bank app. */
+  saysPaid?: boolean;
+  reference?: string | null;
+  /** Change #66: "Can't pay by QR": when their held place is released. */
+  holdUntil?: string | null;
   staffUrl: string; // the staff app's dashboard
 }
 
@@ -37,12 +42,27 @@ function lines(a: StaffAlert) {
   const short = `${formatDayShort(vnDateKey(a.startsAt), "en")}, ${formatTime(a.startsAt, "en")}`;
   const when = `${formatDayLong(vnDateKey(a.startsAt), "en")}, ${formatTime(a.startsAt, "en")}`;
   const kids = a.childNames && a.childNames.length > 0 ? ` + ${a.childNames.join(", ")}` : "";
+  if (event === "cant_pay") {
+    const until = a.holdUntil ? `${formatDayShort(vnDateKey(a.holdUntil), "en")}, ${formatTime(a.holdUntil, "en")}` : "";
+    return {
+      subject: `Needs help paying: ${a.fullName}, ${a.title}, ${short}`,
+      heading: "someone can't pay by QR: please get in touch",
+      who: `${a.fullName}${kids}${a.phone ? ` · ${a.phone}` : ""} · prefers ${CONTACT[a.preferredContact]}${a.email ? ` · ${a.email}` : ""}`,
+      what: `${a.title} · ${when}`,
+      pay: `To arrange: ${formatVnd(a.amountDueVnd, "en")}${a.reference ? ` · ${a.reference}` : ""}`,
+      how: `They tapped "Can't pay by QR? Contact us". Their place is held${until ? ` until ${until}` : ""}, then released.`,
+      ask: "Please call or message them to sort out payment. Then, on the dashboard, record what they pay (that confirms the place), confirm it as pay on the day, or release the place.",
+      red: true,
+    };
+  }
   const booked = event === "booked";
   const prefix = !booked ? (event === "late_cancelled" ? "Late cancellation" : "Cancelled")
     : a.first ? "New customer to welcome" : a.unpaid && !a.freeTrial ? "Pay-on-the-day booking" : "Booked";
   const heading = !booked ? (event === "late_cancelled" ? "a late cancellation" : "a booking was cancelled")
     : a.first ? "a new customer has booked" : a.unpaid && !a.freeTrial ? "an unpaid drop-in has booked" : "a new booking";
-  const pay = booked
+  const pay = booked && a.saysPaid
+    ? `Says paid by QR, not checked yet: ${formatVnd(a.amountDueVnd, "en")}${a.reference ? `. Look in the bank app for ${a.reference}` : ""}`
+    : booked
     ? (a.freeTrial ? "Free trial" : a.unpaid ? `Pay on the day: ${formatVnd(a.amountDueVnd, "en")}` : a.credits > 0 && a.packName ? `${a.credits} credit from their ${a.packName}` : a.credits > 0 ? `${a.credits} credit` : "Nothing to pay")
     : (a.creditBack ? "Their credit went back to their pack" : a.credits > 0 ? "Their credit is used (late), unless a manager restores it" : "Nothing to pay");
   const how = booked

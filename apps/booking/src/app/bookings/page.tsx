@@ -22,7 +22,7 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
   const [all, settings] = await Promise.all([account().myBookings(), data().settings()]);
   const now = nowMs();
   const upcoming = all
-    .filter((b) => b.status === "booked" && new Date(b.session.endsAt).getTime() > now)
+    .filter((b) => (b.status === "booked" || b.status === "pending_payment") && new Date(b.session.endsAt).getTime() > now)
     .sort((a, b) => a.session.startsAt.localeCompare(b.session.startsAt));
   const past = all
     .filter((b) => !upcoming.includes(b) && b.status !== "cancelled")
@@ -34,7 +34,8 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
 
   const Row = ({ b, upcomingRow }: { b: MyBooking; upcomingRow: boolean }) => {
     const day = vnDateKey(b.session.startsAt);
-    const canCancel = upcomingRow && now < cancelCutoff(b.session.startsAt, settings.cancelCutoffTime).getTime();
+    const pending = b.status === "pending_payment"; // change #66: a held place, waiting for payment
+    const canCancel = upcomingRow && (pending || now < cancelCutoff(b.session.startsAt, settings.cancelCutoffTime).getTime());
     const who = [t("you"), ...b.childNames].join(" + ");
     return (
       <div className="booking-row" id={`booking-${b.id}`}>
@@ -46,7 +47,12 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontWeight: 600 }}>{b.session.title}</div>
           <div className="muted small">{formatTime(b.session.startsAt, locale)} · {who}</div>
-          {b.unpaid && upcomingRow && settings.payTo && b.saysPaidAt ? (
+          {pending ? (
+            <div className="row" style={{ marginTop: 4, flexWrap: "wrap" }}>
+              <span className="tag tag-new">{b.cantPayAt ? t("contactSoon") : t("pendingTag")}</span><strong className="small">{formatVnd(b.amountDueVnd, locale)}</strong>
+              {settings.payTo && <Link className="small-link" href={`/bookings/${b.id}/pay`}>{t("payNow")}</Link>}
+            </div>
+          ) : b.unpaid && upcomingRow && settings.payTo && b.saysPaidAt ? (
             <div className="row" style={{ marginTop: 4 }}><span className="tag tag-ok">{t("paymentSent")}</span><strong className="small">{formatVnd(b.amountDueVnd, locale)}</strong></div>
           ) : b.unpaid ? (
             <div className="row" style={{ marginTop: 4, flexWrap: "wrap" }}>
@@ -57,7 +63,7 @@ export default async function BookingsPage({ searchParams }: PageProps<"/booking
           ) : !upcomingRow ? (
             <div className="muted small">{t(`status.${b.status}`)}</div>
           ) : null}
-          {upcomingRow && (
+          {upcomingRow && !pending && (
             <AddToCalendar
               compact
               apple={`/bookings/${b.id}/calendar`}

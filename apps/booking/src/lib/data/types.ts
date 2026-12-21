@@ -25,6 +25,10 @@ export interface StudioSettings {
   placesHintAt: number;
   /** Change #64: the bank account drop-ins can pay into by QR before the day; null = no QR (pay on the day only). */
   payTo: PayTo | null;
+  /** Change #66: new customers must pay by QR to confirm a drop-in booking (a studio setting; needs the QR set up). */
+  payFirstNewCustomers: boolean;
+  /** How long a place is held while waiting for payment, in minutes (30 to start). */
+  payHoldMinutes: number;
 }
 
 /** Opening hours in the page's or email's language. */
@@ -85,7 +89,7 @@ export interface DataSource {
 }
 
 export type ContactMethod = "whatsapp" | "zalo" | "call";
-export type BookingStatus = "booked" | "attended" | "no_show" | "cancelled" | "late_cancelled";
+export type BookingStatus = "pending_payment" | "booked" | "attended" | "no_show" | "cancelled" | "late_cancelled";
 
 export interface Child {
   id: string;
@@ -130,6 +134,10 @@ export interface MyBooking {
   freeTrial: boolean;
   /** Change #64: when they tapped "I've paid" (staff still check the bank). */
   saysPaidAt: string | null;
+  /** Change #66: status "pending_payment": the place is held until this time, waiting for payment. */
+  payHoldUntil: string | null;
+  /** Change #66: they tapped "Can't pay by QR? Contact us" (the studio will be in touch). */
+  cantPayAt: string | null;
 }
 
 /** Change #64: a guest's unpaid booking, for paying by QR from their confirmation page. */
@@ -140,6 +148,10 @@ export interface BookingToPay {
   endsAt: string;
   amountDueVnd: number;
   saysPaidAt: string | null;
+  /** Change #66: still waiting for payment to confirm (the place is held until payHoldUntil). */
+  pending: boolean;
+  payHoldUntil: string | null;
+  cantPayAt: string | null;
 }
 
 export interface PackOnSale {
@@ -196,5 +208,10 @@ export interface Account {
   /** Change #64: a guest's unpaid upcoming booking, found by its id (from their own confirmation page). */
   guestBookingToPay(bookingId: string): Promise<BookingToPay | null>;
   guestSayPaid(bookingId: string): Promise<void>;
+  /** Change #66: "Can't pay by QR? Contact us" on a held booking: the place is kept and the studio gets in touch. */
+  sayCantPay(bookingId: string): Promise<void>;
+  guestSayCantPay(bookingId: string): Promise<void>;
+  /** Change #66: will this customer have to pay by QR to confirm this session? (for the booking form) */
+  willPayFirst(sessionId: string): Promise<boolean>;
   packsOnSale(): Promise<PackOnSale[]>;
 }

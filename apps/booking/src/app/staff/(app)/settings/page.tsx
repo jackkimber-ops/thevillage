@@ -20,7 +20,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/staff/s
       <h1 className="heading">settings</h1>
       <p className="muted" style={{ margin: 0 }}>The studio&apos;s details and booking rules, used on the booking site, the website and in emails. Every change is recorded.</p>
       <SettingsForm s={s} />
-      <PayToForm payTo={shown.payTo} />
+      <PayToForm payTo={shown.payTo} payFirst={shown.payFirstNewCustomers} />
 
       <section id="closures" style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 10 }}>
         <h2 className="heading sec">closures</h2>

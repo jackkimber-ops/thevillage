@@ -1,8 +1,8 @@
 // Wording for customer emails, one set per language. The Vietnamese is a DRAFT to be checked
 // by a Vietnamese speaker before launch (owner task), like messages/vi.json.
 export type EmailStrings = {
-  subject: { booking_confirmation: string; reminder: string; session_moved: string; session_cancelled: string; booking_cancelled: string; welcome: string };
-  heading: { booking_confirmation: string; reminder: string; session_moved: string; session_cancelled: string; booking_cancelled: string; welcome: string };
+  subject: { booking_confirmation: string; reminder: string; session_moved: string; session_cancelled: string; booking_cancelled: string; hold_released: string; welcome: string };
+  heading: { booking_confirmation: string; reminder: string; session_moved: string; session_cancelled: string; booking_cancelled: string; hold_released: string; welcome: string };
   you: string;
   plusChildren: string;
   secondParent: string;
@@ -18,6 +18,8 @@ export type EmailStrings = {
   creditBack: string;
   lateCreditUsed: string;
   nothingToPay: string;
+  holdReleased: string;
+  payChecking: string;
   welcomeIntro: string;
   welcomeHow: string;
   openBooking: string;
@@ -36,6 +38,7 @@ export const en: EmailStrings = {
     session_moved: "Time change: {title} is now {when}",
     session_cancelled: "Cancelled: {title}, {when}",
     booking_cancelled: "Booking cancelled: {title}, {when}",
+    hold_released: "We couldn't hold your place: {title}, {when}",
     welcome: "Welcome to {studio}",
   },
   heading: {
@@ -44,6 +47,7 @@ export const en: EmailStrings = {
     session_moved: "your session has moved",
     session_cancelled: "this session is cancelled",
     booking_cancelled: "your booking is cancelled",
+    hold_released: "we've released your place",
     welcome: "welcome, {name}",
   },
   you: "You",
@@ -61,6 +65,8 @@ export const en: EmailStrings = {
   creditBack: "Your credit is back in your {pack}.",
   lateCreditUsed: "This was after the free cancellation time, so the credit is used.",
   nothingToPay: "There's nothing to pay.",
+  payChecking: "Payment sent, thank you! We'll check it and mark your booking paid.",
+  holdReleased: "We didn't receive your payment in time, so we've released your place. You're welcome to book again and pay by QR, or message us if you need help paying.",
   welcomeIntro: "We've added you to the {studio} booking site.",
   welcomeHow: "Log in with this email to book classes, see your bookings and check your pack. There's no password: we send you a 6-digit code.",
   openBooking: "Open the booking site",
@@ -79,6 +85,7 @@ export const vi: EmailStrings = {
     session_moved: "Đổi giờ: {title} chuyển sang {when}",
     session_cancelled: "Đã huỷ: {title}, {when}",
     booking_cancelled: "Đã huỷ chỗ: {title}, {when}",
+    hold_released: "Chúng tôi chưa thể giữ chỗ của bạn: {title}, {when}",
     welcome: "Chào mừng đến với {studio}",
   },
   heading: {
@@ -87,6 +94,7 @@ export const vi: EmailStrings = {
     session_moved: "buổi học đã đổi giờ",
     session_cancelled: "buổi này đã bị huỷ",
     booking_cancelled: "chỗ của bạn đã được huỷ",
+    hold_released: "chúng tôi đã nhả chỗ của bạn",
     welcome: "chào mừng, {name}",
   },
   you: "Bạn",
@@ -104,6 +112,8 @@ export const vi: EmailStrings = {
   creditBack: "Buổi của bạn đã được hoàn lại vào {pack}.",
   lateCreditUsed: "Bạn huỷ sau thời hạn huỷ miễn phí nên buổi này được tính vào gói.",
   nothingToPay: "Bạn không phải trả gì.",
+  payChecking: "Đã gửi thanh toán, cảm ơn bạn! Chúng tôi sẽ kiểm tra và xác nhận đã thanh toán cho chỗ của bạn.",
+  holdReleased: "Chúng tôi chưa nhận được thanh toán của bạn đúng hạn nên đã nhả chỗ. Bạn có thể đặt lại và thanh toán bằng QR, hoặc nhắn cho chúng tôi nếu cần hỗ trợ thanh toán.",
   welcomeIntro: "Chúng tôi đã thêm bạn vào trang đặt chỗ của {studio}.",
   welcomeHow: "Đăng nhập bằng email này để đặt lớp, xem lịch đã đặt và số buổi còn lại. Không cần mật khẩu: chúng tôi gửi cho bạn mã 6 số.",
   openBooking: "Mở trang đặt chỗ",

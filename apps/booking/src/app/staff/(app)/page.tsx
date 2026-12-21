@@ -6,7 +6,7 @@ import { SaysPaid } from "@/components/staff/SaysPaid";
 import { FEED_TEXT, HOME_SCREEN_TEXT } from "@/lib/staff-feed-text";
 import { HomeScreenTip } from "@/components/HomeScreenTip";
 import { data, staffApi, type ContactItem } from "@/lib/data";
-import { clearSaysPaidAction, logContactAction, recordPaymentAction, undoContactAction } from "@/lib/actions/staff";
+import { clearSaysPaidAction, confirmPendingAction, logContactAction, recordPaymentAction, staffCancelBookingAction, undoContactAction } from "@/lib/actions/staff";
 import { WAY_LABEL, WAYS, wayPhrase } from "@/lib/contact-ways";
 import { formatVnd } from "@/lib/money";
 import { requireStaff } from "@/lib/staff-guard";
@@ -21,6 +21,7 @@ const fmtDay = (iso: string) => `${formatDayShort(vnDateKey(iso), "en")}, ${form
 const fmtWhen = (iso: string, today: string) => (vnDateKey(iso) === today ? formatTime(iso, "en") : fmtDay(iso));
 
 function why(c: ContactItem) {
+  if (c.cantPayAt) return { label: "Can't pay by QR", cls: "tag-pay" };
   if (c.source === "guest" && c.firstBooking) return { label: "New · guest", cls: "tag-new" };
   if (c.firstBooking) return { label: c.source === "staff" ? "New · added by staff" : "New customer", cls: "tag-new" };
   return { label: "Unpaid drop-in", cls: "tag-pay" };
@@ -63,7 +64,8 @@ export default async function Dashboard({ searchParams }: PageProps<"/staff">) {
         <section className="card" style={{ display: "flex", flexDirection: "column", gap: 10, boxShadow: "inset 0 0 0 2px var(--coral)" }}>
           <h2 className="heading sec" style={{ margin: 0 }}>check the bank <span className="muted small">({toCheck.length})</span></h2>
           <p className="muted small" style={{ margin: 0 }}>
-            They tapped &ldquo;I&apos;ve paid&rdquo; and their class has started, but no payment is recorded. Look for the note in the bank app. Found it: record it.
+            They tapped &ldquo;I&apos;ve paid&rdquo; but no payment is recorded yet (a new customer&apos;s booking shows here straight away, others once their class has started).
+            Look for the note in the bank app. Found it: record it.
             Not there: &ldquo;Didn&apos;t pay&rdquo; (the booking stays unpaid).
           </p>
           {toCheck.map((x) => (
@@ -113,7 +115,9 @@ export default async function Dashboard({ searchParams }: PageProps<"/staff">) {
                   <div><Link href={`/staff/customers/${c.customerId}`}><strong>{c.fullName}</strong></Link> <span className={`tag ${w.cls}`}>{w.label}</span></div>
                   <div className="muted small">
                     {c.title} · {fmtDay(c.startsAt)}
-                    {c.freeTrial ? " · free trial" : c.unpaid ? ` · pay on the day · ${formatVnd(c.amountDueVnd, "en")}` : ""}
+                    {c.cantPayAt
+                      ? ` · ${formatVnd(c.amountDueVnd, "en")} to arrange · place held until ${c.holdUntil ? fmtDay(c.holdUntil) : "?"}`
+                      : c.freeTrial ? " · free trial" : c.unpaid ? ` · pay on the day · ${formatVnd(c.amountDueVnd, "en")}` : ""}
                     {c.saysPaidAt && <> · <SaysPaid bookingId={c.bookingId} amountVnd={c.amountDueVnd} /></>}
                   </div>
                   <div className="muted small">{c.phone} · prefers {CONTACT_LABEL[c.preferredContact]}</div>
@@ -127,6 +131,33 @@ export default async function Dashboard({ searchParams }: PageProps<"/staff">) {
                     </div>
                   )}
                 </div>
+                {c.cantPayAt && me.role === "manager" && (
+                  // Change #66: they can't pay by QR. Call or message them, then record what they pay (confirms the place) or confirm it as
+                  // pay on the day. If nothing is arranged the place is released 2 hours before the class.
+                  <div className="staff-actions" style={{ flexBasis: "100%" }}>
+                    <form action={recordPaymentAction} className="staff-actions">
+                      <input type="hidden" name="customerId" value={c.customerId} />
+                      <input type="hidden" name="bookingId" value={c.bookingId} />
+                      <input type="hidden" name="amount" value={c.amountDueVnd} />
+                      <input type="hidden" name="paidFor" value="drop_in" />
+                      <input type="hidden" name="back" value="/staff" />
+                      <select name="method" aria-label={`Payment method for ${c.fullName}`} className="small-select">
+                        <option value="cash">Cash</option><option value="transfer">Transfer</option><option value="qr">QR</option>
+                      </select>
+                      <button className="sbtn sbtn-sm" type="submit">Paid: record {formatVnd(c.amountDueVnd, "en")} and confirm</button>
+                    </form>
+                    <form action={confirmPendingAction}>
+                      <input type="hidden" name="bookingId" value={c.bookingId} />
+                      <input type="hidden" name="back" value="/staff" />
+                      <button className="sbtn2 sbtn-sm" type="submit">Confirm, pay on the day</button>
+                    </form>
+                    <form action={staffCancelBookingAction}>
+                      <input type="hidden" name="bookingId" value={c.bookingId} />
+                      <input type="hidden" name="back" value="/staff" />
+                      <button className="sbtn2 sbtn-sm" type="submit">Release the place</button>
+                    </form>
+                  </div>
+                )}
                 {!done && (
                   <div className="staff-actions">
                     {d && <a className="sbtn2 sbtn-sm" href={`https://wa.me/${d}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>}

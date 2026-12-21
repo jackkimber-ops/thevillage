@@ -76,6 +76,21 @@ export async function guestBookAction(_: FormState, form: FormData): Promise<For
   redirect(`/booked/guest?session=${encodeURIComponent(sessionId)}&email=${encodeURIComponent(email)}&booking=${encodeURIComponent(bookingId)}`);
 }
 
+/** Change #66: "Can't pay by QR? Contact us" on a held booking: the place is kept and the studio gets in touch. */
+export async function sayCantPayAction(form: FormData) {
+  const id = String(form.get("bookingId") ?? "");
+  const guest = form.get("guest") === "1";
+  const back = String(form.get("back") ?? "/bookings");
+  const safeBack = back.startsWith("/") && !back.startsWith("//") ? back : "/bookings";
+  try {
+    if (guest) await account().guestSayCantPay(id);
+    else await account().sayCantPay(id);
+  } catch (e) {
+    redirect(`${safeBack}${safeBack.includes("?") ? "&" : "?"}payError=${code(e)}`);
+  }
+  redirect(safeBack);
+}
+
 /** Change #64: "I've paid" after paying a drop-in by QR. Staff still check the bank and record the payment. */
 export async function sayPaidAction(form: FormData) {
   const id = String(form.get("bookingId") ?? "");

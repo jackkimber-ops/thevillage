@@ -6,7 +6,7 @@ import type { EmailData } from "./types";
 const settings = {
   name: "The Village - Family Club", address: "47/1 Quốc Hương, An Khánh, Hồ Chí Minh", openingHours: "Every day 8:30–17:00", openingHoursVi: "Mở cửa mỗi ngày 8:30–17:00",
   contactEmail: "studio@example.com", contactPhone: "+84933834068", whatsappUrl: "https://wa.me/84933834068", zaloUrl: "https://zalo.me/0933834068",
-  messengerUrl: null, facebookUrl: null, instagramUrl: null, mapsUrl: "https://maps.example", cancelCutoffTime: "21:00", bookingWindowDays: 31, hireMaxGroup: 15, placesHintAt: 3, payTo: null,
+  messengerUrl: null, facebookUrl: null, instagramUrl: null, mapsUrl: "https://maps.example", cancelCutoffTime: "21:00", bookingWindowDays: 31, hireMaxGroup: 15, placesHintAt: 3, payTo: null, payFirstNewCustomers: false, payHoldMinutes: 30,
 };
 
 const base: EmailData = {
@@ -94,6 +94,38 @@ describe("studio alert (S25)", () => {
     expect(e.html).toContain("https://staff.thevillagesaigon.com");
     expect((await renderStaffAlert({ ...alert, first: false })).subject).toBe("Pay-on-the-day booking: Linh Tran, Core & Cuddle, Sat 2 Nov, 9:00");
     expect(staffUrlFor("https://preview.example.app")).toBe("https://preview.example.app/staff");
+  });
+});
+
+describe("pay to confirm (change #66)", () => {
+  const alert = {
+    first: true, fullName: "Linh Tran", phone: "+84901234567", preferredContact: "zalo" as const, email: null,
+    title: "Core & Cuddle", startsAt: "2030-11-02T02:00:00Z", unpaid: true, amountDueVnd: 450000, credits: 0, packName: null,
+    staffUrl: "https://staff.thevillagesaigon.com",
+  };
+  it("a released hold tells the customer in English and Vietnamese", async () => {
+    const en = await renderEmail({ ...base, kind: "hold_released", credits: 0, packName: null, unpaid: true, amountDueVnd: 450000 });
+    expect(en.text).toContain("We didn't receive your payment in time");
+    expect(en.text).not.toContain("Pay on the day");
+    const vi = await renderEmail({ ...base, lang: "vi", kind: "hold_released", credits: 0, packName: null });
+    expect(vi.text).toContain("đã nhả chỗ");
+  });
+  it("a confirmation after \"I've paid\" says we'll check it, not pay on the day", async () => {
+    const e = await renderEmail({ ...base, credits: 0, packName: null, unpaid: true, amountDueVnd: 450000, saysPaid: true });
+    expect(e.text).toContain("We'll check it and mark your booking paid.");
+    expect(e.text).not.toContain("Pay on the day");
+  });
+  it("Can't pay by QR asks staff to call or message, and says when the hold ends", async () => {
+    const e = await renderStaffAlert({ ...alert, event: "cant_pay", reference: "VILLAGE ABC123", holdUntil: "2030-11-02T00:00:00Z" });
+    expect(e.subject).toBe("Needs help paying: Linh Tran, Core & Cuddle, Sat 2 Nov, 9:00");
+    expect(e.text).toContain("prefers Zalo");
+    expect(e.text).toContain("Please call or message them");
+    expect(e.text).toContain("VILLAGE ABC123");
+  });
+  it("a booking confirmed by QR points at the bank app", async () => {
+    const e = await renderStaffAlert({ ...alert, event: "booked", saysPaid: true, reference: "VILLAGE ABC123" });
+    expect(e.text).toContain("Says paid by QR, not checked yet: 450,000 ₫");
+    expect(e.text).toContain("Look in the bank app for VILLAGE ABC123");
   });
 });
 

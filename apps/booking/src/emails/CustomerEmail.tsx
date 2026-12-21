@@ -32,9 +32,11 @@ export function lines(d: EmailData) {
     ? s.freeTrial
     : d.credits > 0 && d.packName
       ? fill(s.creditFrom, { n: d.credits, pack: d.packName })
-      : d.unpaid
-        ? fill(s.payOnTheDay, { amount: formatVnd(d.amountDueVnd, d.lang) })
-        : null;
+      : d.unpaid && d.saysPaid
+        ? s.payChecking
+        : d.unpaid
+          ? fill(s.payOnTheDay, { amount: formatVnd(d.amountDueVnd, d.lang) })
+          : null;
   const cutoffPassed = new Date(d.cancelCutoff).getTime() <= Date.now();
   const cancelLine = cutoffPassed
     ? s.cantCancel
@@ -42,19 +44,20 @@ export function lines(d: EmailData) {
   const note =
     d.kind === "session_moved" ? [fill(s.movedFrom, { old: when(d, d.oldStartsAt ?? d.startsAt) }), s.movedNote]
     : d.kind === "session_cancelled" ? [d.reason ? fill(s.cancelledReason, { reason: d.reason }) : null, d.credits > 0 && d.packName ? fill(s.creditBack, { pack: d.packName }) : s.nothingToPay]
+    : d.kind === "hold_released" ? [s.holdReleased]
     : d.kind === "booking_cancelled" ? [d.creditBack && d.packName ? fill(s.creditBack, { pack: d.packName }) : d.late && d.credits > 0 ? s.lateCreditUsed : s.nothingToPay]
-    : [d.unpaid ? s.payHow : null, cancelLine];
+    : [d.unpaid && !d.saysPaid ? s.payHow : null, cancelLine];
   return {
     heading: fill(s.heading[d.kind], { name: d.firstName }),
     title: d.title,
     time: `${formatDayLong(vnDateKey(d.startsAt), d.lang)} · ${formatTimeRange(d.startsAt, d.endsAt, d.lang)}`,
     who,
-    pay: d.kind === "session_cancelled" || d.kind === "booking_cancelled" ? null : pay,
+    pay: d.kind === "session_cancelled" || d.kind === "booking_cancelled" || d.kind === "hold_released" ? null : pay,
     notes: note.filter((x): x is string => Boolean(x)),
   };
 }
 
-const cancelled = (d: EmailData) => d.kind === "session_cancelled" || d.kind === "booking_cancelled";
+const cancelled = (d: EmailData) => d.kind === "session_cancelled" || d.kind === "booking_cancelled" || d.kind === "hold_released";
 
 export function CustomerEmail(d: EmailData) {
   const s = strings(d.lang);

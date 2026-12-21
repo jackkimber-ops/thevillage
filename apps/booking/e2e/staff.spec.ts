@@ -38,15 +38,19 @@ test("dashboard: get-in-touch toggle: no answer, Not contacted → Contacted ✓
   await guest.getByLabel("Mobile number").fill(`09${uid().slice(-8)}`);
   await guest.getByRole("button", { name: "Zalo" }).click();
   await guest.getByLabel("Email").fill(`g${uid()}@example.com`);
-  await guest.getByRole("button", { name: "Book, pay on the day" }).click();
-  await expect(guest.getByRole("heading", { name: "you're booked" })).toBeVisible();
+  await guest.getByRole("button", { name: "Continue to payment" }).click();
+  await expect(guest.getByRole("heading", { name: "one more step" })).toBeVisible();
+  // Change #66: a new customer's place is held until they pay by QR; "Contact us" puts them on the list.
+  await guest.getByRole("button", { name: "Can't pay by QR? Contact us" }).click();
+  await expect(guest.getByText(/We'll message you soon to sort out payment/)).toBeVisible();
 
   await staffLogin(page, "manager@village.test");
   // Change #49: every booking also shows under latest bookings.
   await expect(page.locator(".activity-row", { hasText: name })).toContainText(/booked .* · (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} [A-Z][a-z]{2}, \d{1,2}:\d{2}/);
   await expect(page.locator(".activity-row", { hasText: name })).toContainText("pay on the day · guest, online");
   const row = page.locator(".contact-row", { hasText: name });
-  await expect(row).toContainText("New · guest");
+  await expect(row).toContainText("Can't pay by QR");
+  await expect(row).toContainText("place held until");
   await expect(row).toContainText("prefers Zalo");
   await expect(row).toContainText(/(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} [A-Z][a-z]{2}, \d{1,2}:\d{2}/); // the date too (Jack, 10 Nov)
   await expect(row.getByRole("link", { name: "Zalo" })).toHaveAttribute("href", /zalo\.me\/09/);

@@ -104,6 +104,7 @@ export const supabaseStaff: StaffApi = {
     const supabase = await createClient();
     const { error } = await supabase.rpc("save_pay_details", { p: {
       bank_bin: p.bankBin, bank_name: p.bankName, account_number: p.accountNumber, account_name: p.accountName,
+      pay_first_new_customers: p.payFirstNewCustomers,
     } });
     check(error);
   },
@@ -239,7 +240,12 @@ export const supabaseStaff: StaffApi = {
       contactedAt: (r.contacted_at as string | null) ?? null, contactedBy: (r.contacted_by as string | null) ?? null,
       contactedWay: (r.contacted_way as ContactWay | null) ?? null, tries: Number(r.tries ?? 0),
       lastTry: r.last_try_at ? { at: r.last_try_at as string, by: (r.last_try_by as string | null) ?? null, way: r.last_try_way as ContactWay } : null,
+      cantPayAt: (r.cant_pay_at as string | null) ?? null, holdUntil: (r.hold_until as string | null) ?? null,
     }));
+  },
+  async confirmPending(id) {
+    const { error } = await (await createClient()).rpc("confirm_pending_booking", { p_booking_id: id });
+    check(error);
   },
 
   async logContact(id, way, outcome) {

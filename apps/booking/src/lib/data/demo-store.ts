@@ -26,6 +26,8 @@ export const settings: StudioSettings = {
   hireMaxGroup: 15,
   placesHintAt: 3,
   payTo: { bankBin: "970436", bankName: "Vietcombank", accountNumber: "0011001234567", accountName: "THE VILLAGE DEMO" },
+  payFirstNewCustomers: true,
+  payHoldMinutes: 30,
 };
 
 export const staff: Record<string, StaffMember> = {
@@ -77,6 +79,10 @@ export type DemoBooking = {
   firstBooking: boolean;
   /** Change #64: "I've paid" tapped (staff still check the bank). */
   saysPaidAt?: string | null;
+  /** Change #66: a new customer's drop-in is held "pending_payment" until they pay (or staff confirm it). */
+  payFirst?: boolean;
+  payHoldUntil?: string | null;
+  cantPayAt?: string | null;
   contacted: { at: string; by: string; way: ContactWay } | null;
   createdAt: string;
   cancelledAt?: string;
@@ -173,7 +179,7 @@ export const instructorName = (id: string | null) => (id ? instructorNames[id] ?
 export function taken(s: DemoSession): number {
   const kind = kindOf(s);
   return s.baseTaken + store.bookings
-    .filter((b) => b.sessionId === s.id && ["booked", "attended", "no_show"].includes(b.status))
+    .filter((b) => b.sessionId === s.id && ["booked", "attended", "no_show", "pending_payment"].includes(b.status))
     .reduce((sum, b) => sum + (kind === "open_play" ? b.childIds.length + b.unnamedChildren : b.parents), 0);
 }
 
@@ -206,12 +212,46 @@ export function cutoff(startsAt: string) {
   return new Date(`${addDays(vnDateKey(startsAt), -1)}T${settings.cancelCutoffTime}:00+07:00`);
 }
 
+/** Change #66: has this customer never paid (no payment on a booking, no pack)? Staff recording a payment makes them a regular. */
+export const isNewCustomer = (c: DemoCustomer) => c.packs.length === 0 && !store.bookings.some((b) => b.customerId === c.id && b.paid);
+
+/** Change #66: does this customer have to pay by QR to confirm a booking for this session? */
+export function payFirstFor(c: DemoCustomer, s: DemoSession, source: "online" | "staff" | "guest", late = false): boolean {
+  const kind = kindOf(s);
+  const price = typeOf(s).dropInPriceVnd ?? 0;
+  return !late && source !== "staff" && price > 0 && (kind === "class" || kind === "open_play")
+    && settings.payFirstNewCustomers && settings.payTo !== null
+    && !(kind === "open_play" && Date.now() >= new Date(s.startsAt).getTime() - 3600_000)
+    && isNewCustomer(c);
+}
+
+/** The job that releases held places whose time is up (a database job every 5 minutes in the real app). */
+export function releaseHolds() {
+  for (const b of store.bookings) {
+    if (b.status !== "pending_payment") continue;
+    const s = store.sessions.find((x) => x.id === b.sessionId);
+    if ((b.payHoldUntil && new Date(b.payHoldUntil).getTime() <= Date.now()) || !s || s.status !== "scheduled" || new Date(s.endsAt).getTime() <= Date.now()) {
+      b.status = "cancelled";
+      b.cancelledAt = new Date().toISOString();
+    }
+  }
+}
+
+/** A held booking becomes a booking. */
+export function confirmHeld(b: DemoBooking) {
+  if (b.status === "pending_payment") {
+    b.status = "booked";
+    b.payHoldUntil = null;
+  }
+}
+
 export function book(d: {
   sessionId: string; customer: DemoCustomer; childIds: string[]; unnamedChildren?: number; parents: number;
   source: "online" | "staff" | "guest"; freeTrial?: boolean; override?: boolean;
   /** Change #43: a manager booking into a class that finished in the last 7 days (saved as attended). */
   late?: boolean;
 }): string {
+  releaseHolds();
   const s = store.sessions.find((x) => x.id === d.sessionId);
   if (!s || s.status !== "scheduled") throw new ActionError("session_not_bookable");
   const ended = new Date(s.endsAt).getTime() <= Date.now();
@@ -230,8 +270,8 @@ export function book(d: {
   const units = kind === "open_play" ? children : 1;
   if (s.capacity !== null && taken(s) + units > s.capacity) throw new ActionError("session_full");
   const mine = store.bookings.filter((b) => b.customerId === d.customer.id);
-  if (mine.some((b) => b.sessionId === s.id && ["booked", "attended", "no_show"].includes(b.status))) throw new ActionError("already_booked");
-  if (d.source === "guest" && mine.some((b) => b.unpaid && !b.paid && b.status === "booked" && new Date(store.sessions.find((x) => x.id === b.sessionId)!.endsAt) > new Date())) {
+  if (mine.some((b) => b.sessionId === s.id && ["booked", "attended", "no_show", "pending_payment"].includes(b.status))) throw new ActionError("already_booked");
+  if (d.source === "guest" && mine.some((b) => b.unpaid && !b.paid && (b.status === "booked" || b.status === "pending_payment") && new Date(store.sessions.find((x) => x.id === b.sessionId)!.endsAt) > new Date())) {
     throw new ActionError("guest_unpaid_limit");
   }
   if (d.freeTrial && (kind !== "class" || mine.some((b) => b.freeTrial && b.status !== "cancelled"))) {
@@ -250,8 +290,10 @@ export function book(d: {
     d.customer.ledger.push({ at: new Date().toISOString(), kind: "reserve", amount: -needed, reason: `Booked ${s.title}`, packId: pack.id });
   }
   const price = typeOf(s).dropInPriceVnd ?? 0;
+  const payFirst = !pack && !d.freeTrial && payFirstFor(d.customer, s, d.source, Boolean(d.late && ended));
   store.bookings.push({
-    id, sessionId: s.id, customerId: d.customer.id, status: d.late && ended ? "attended" : "booked", source: d.source, parents: d.parents,
+    id, sessionId: s.id, customerId: d.customer.id, status: payFirst ? "pending_payment" : d.late && ended ? "attended" : "booked", source: d.source, parents: d.parents,
+    payFirst, payHoldUntil: payFirst ? new Date(Date.now() + settings.payHoldMinutes * 60_000).toISOString() : null, cantPayAt: null,
     childIds: d.childIds, unnamedChildren: d.unnamedChildren ?? 0, credits: pack ? needed : 0, packId: pack?.id ?? null,
     unpaid: !pack && !d.freeTrial && price > 0, paid: false, amountDueVnd: pack || d.freeTrial ? 0 : price * units,
     freeTrial: Boolean(d.freeTrial), firstBooking: !mine.some((b) => b.status !== "cancelled"), contacted: null,
@@ -263,9 +305,9 @@ export function book(d: {
 export function cancel(bookingId: string, byStaff: boolean, reason = "Cancelled"): BookingStatus {
   const b = store.bookings.find((x) => x.id === bookingId);
   if (!b) throw new ActionError("booking_not_found");
-  if (b.status !== "booked") throw new ActionError("booking_not_active");
+  if (b.status !== "booked" && b.status !== "pending_payment") throw new ActionError("booking_not_active");
   const s = store.sessions.find((x) => x.id === b.sessionId)!;
-  const inTime = Date.now() < cutoff(s.startsAt).getTime();
+  const inTime = b.status === "pending_payment" || Date.now() < cutoff(s.startsAt).getTime();
   if (!byStaff && !inTime) throw new ActionError("cutoff_passed");
   b.status = inTime ? "cancelled" : "late_cancelled";
   b.cancelledAt = new Date().toISOString();

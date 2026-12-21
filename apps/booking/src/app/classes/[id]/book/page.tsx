@@ -17,7 +17,7 @@ export default async function BookPage({ params, searchParams }: PageProps<"/cla
   const locale = await getLocale();
   const t = await getTranslations("book");
   const db = data();
-  const [s, settings, packs] = await Promise.all([db.session(id, locale), db.settings(), account().myPacks()]);
+  const [s, settings, packs, payFirst] = await Promise.all([db.session(id, locale), db.settings(), account().myPacks(), account().willPayFirst(id)]);
   if (!s) notFound();
   if (s.bookingClosed) redirect(`/classes/${id}`); // explains that booking has closed
 
@@ -51,6 +51,7 @@ export default async function BookPage({ params, searchParams }: PageProps<"/cla
         afterCutoff={nowMs() >= cutoff.getTime()}
         back={`/classes/${s.id}/book`}
         qrSetUp={settings.payTo !== null}
+        payFirst={payFirst}
       />
     </div>
   );
