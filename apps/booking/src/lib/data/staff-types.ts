@@ -107,6 +107,9 @@ export interface ContactItem {
   lastTry: { at: string; by: string | null; way: ContactWay } | null;
   /** Change #64: "I've paid" by QR, not yet checked. */
   saysPaidAt: string | null;
+  /** Change #66: they can't pay by QR and asked us to get in touch: their place is held (until holdUntil) while we arrange payment. */
+  cantPayAt: string | null;
+  holdUntil: string | null;
 }
 
 /** Change #65: someone tapped "I've paid", their class has started and no payment is recorded: check the bank. */
@@ -312,7 +315,9 @@ export interface StaffApi {
   editableSettings(): Promise<EditableSettings>;
   saveSettings(s: EditableSettings): Promise<void>;
   /** Change #64: the bank account drop-ins pay into by QR; empty account number = QR off. */
-  savePayDetails(p: { bankBin: string; bankName: string; accountNumber: string; accountName: string }): Promise<void>;
+  savePayDetails(p: { bankBin: string; bankName: string; accountNumber: string; accountName: string; payFirstNewCustomers: boolean }): Promise<void>;
+  /** Change #66: sorted out by phone or message: confirm a held booking as pay on the day (recording a payment also confirms it). */
+  confirmPending(bookingId: string): Promise<void>;
 
   // S2 Staff page (managers): add staff by email (a login is made if they have none), change or switch off.
   staffList(): Promise<StaffListRow[]>;

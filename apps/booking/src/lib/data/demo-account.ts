@@ -4,7 +4,7 @@ import "server-only";
 // manager@village.test and instructor@village.test log in to the staff app.
 import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
-import { book, cancel, customerByEmail, kindOf, packTypes, staff, store, type DemoCustomer } from "./demo-store";
+import { book, cancel, confirmHeld, customerByEmail, kindOf, packTypes, payFirstFor, releaseHolds, staff, store, type DemoCustomer } from "./demo-store";
 import { ActionError, type Account, type Me, type MyBooking } from "./types";
 
 const COOKIE = "demo_user";
@@ -69,6 +69,7 @@ export const demoAccount: Account = {
     return (await current())?.packs ?? [];
   },
   async myBookings() {
+    releaseHolds();
     const c = await current();
     if (!c) return [];
     return store.bookings.filter((b) => b.customerId === c.id).map((b): MyBooking => {
@@ -86,6 +87,8 @@ export const demoAccount: Account = {
         amountDueVnd: b.amountDueVnd,
         freeTrial: b.freeTrial,
         saysPaidAt: b.unpaid && !b.paid ? b.saysPaidAt ?? null : null,
+        payHoldUntil: b.status === "pending_payment" ? b.payHoldUntil ?? null : null,
+        cantPayAt: b.status === "pending_payment" ? b.cantPayAt ?? null : null,
       };
     }).reverse();
   },
@@ -112,17 +115,36 @@ export const demoAccount: Account = {
     const b = payable(bookingId);
     if (!b || b.customerId !== c.id) throw new ActionError("booking_not_found");
     b.saysPaidAt ??= new Date().toISOString();
+    confirmHeld(b);
   },
   async guestBookingToPay(bookingId) {
     const b = payable(bookingId);
     if (!b || b.source !== "guest") return null;
     const s = store.sessions.find((x) => x.id === b.sessionId)!;
-    return { id: b.id, title: s.title, startsAt: s.startsAt, endsAt: s.endsAt, amountDueVnd: b.amountDueVnd, saysPaidAt: b.saysPaidAt ?? null };
+    return { id: b.id, title: s.title, startsAt: s.startsAt, endsAt: s.endsAt, amountDueVnd: b.amountDueVnd, saysPaidAt: b.saysPaidAt ?? null,
+      pending: b.status === "pending_payment", payHoldUntil: b.payHoldUntil ?? null, cantPayAt: b.cantPayAt ?? null };
   },
   async guestSayPaid(bookingId) {
     const b = payable(bookingId);
     if (!b || b.source !== "guest") throw new ActionError("booking_not_found");
     b.saysPaidAt ??= new Date().toISOString();
+    confirmHeld(b);
+  },
+  async sayCantPay(bookingId) {
+    const c = await required();
+    const b = payable(bookingId);
+    if (!b || b.customerId !== c.id || b.status !== "pending_payment") throw new ActionError("booking_not_found");
+    cantPay(b);
+  },
+  async guestSayCantPay(bookingId) {
+    const b = payable(bookingId);
+    if (!b || b.source !== "guest" || b.status !== "pending_payment") throw new ActionError("booking_not_found");
+    cantPay(b);
+  },
+  async willPayFirst(sessionId) {
+    const c = await current();
+    const s = store.sessions.find((x) => x.id === sessionId);
+    return Boolean(c && s && payFirstFor(c, s, "online"));
   },
   async packsOnSale() {
     return packTypes.filter((p) => p.onSale).map((p) => ({ id: p.id, name: p.name, credits: p.credits, priceVnd: p.priceVnd, validityMonths: p.validityMonths, validityDays: p.validityDays, isIntro: p.isIntro }));
@@ -130,9 +152,17 @@ export const demoAccount: Account = {
 };
 
 /** An unpaid, not yet finished booking that can still be paid by QR (change #64). */
+/** "Can't pay by QR? Contact us": the place is kept until 2 hours before the class (at least 30 minutes), staff are told. */
+function cantPay(b: NonNullable<ReturnType<typeof payable>>) {
+  const s = store.sessions.find((x) => x.id === b.sessionId)!;
+  b.cantPayAt ??= new Date().toISOString();
+  b.payHoldUntil = new Date(Math.max(new Date(s.startsAt).getTime() - 2 * 3600_000, Date.now() + 30 * 60_000)).toISOString();
+}
+
 function payable(bookingId: string) {
   const b = store.bookings.find((x) => x.id === bookingId);
-  if (!b || !b.unpaid || b.paid || b.status !== "booked") return null;
+  releaseHolds();
+  if (!b || !b.unpaid || b.paid || (b.status !== "booked" && b.status !== "pending_payment")) return null;
   const s = store.sessions.find((x) => x.id === b.sessionId);
   return s && new Date(s.endsAt) > new Date() ? b : null;
 }

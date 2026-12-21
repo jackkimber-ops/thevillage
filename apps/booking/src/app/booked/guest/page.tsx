@@ -4,7 +4,7 @@ import { HomeScreenTip } from "@/components/HomeScreenTip";
 import { PayCard } from "@/components/PayCard";
 import { TopBar } from "@/components/TopBar";
 import { account, data } from "@/lib/data";
-import { formatDayLong, formatTimeRange, vnDateKey } from "@/lib/time";
+import { formatDayLong, formatTime, formatTimeRange, vnDateKey } from "@/lib/time";
 
 // C9 for guests: they have no account page to look at, so the confirmation lives in their email.
 export default async function GuestBookedPage({ searchParams }: PageProps<"/booked/guest">) {
@@ -24,8 +24,8 @@ export default async function GuestBookedPage({ searchParams }: PageProps<"/book
     <div className="page">
       <TopBar />
       <main className="page-body" style={{ padding: "16px 20px 24px" }}>
-        <div className="tick" aria-hidden="true">✓</div>
-        <h1 className="heading" style={{ fontSize: 30 }}>{t("guestTitle")}</h1>
+        {!toPay?.pending && <div className="tick" aria-hidden="true">✓</div>}
+        <h1 className="heading" style={{ fontSize: 30 }}>{toPay?.pending ? t("guestPendingTitle") : t("guestTitle")}</h1>
         {s && (
           <div className="card">
             <div style={{ fontWeight: 600, fontSize: 17 }}>{s.title}</div>
@@ -33,9 +33,12 @@ export default async function GuestBookedPage({ searchParams }: PageProps<"/book
           </div>
         )}
         {payNow && (
-          <PayCard payTo={settings.payTo} booking={toPay} guest back={back} error={typeof sp.payError === "string" ? sp.payError : undefined} />
+          <PayCard payTo={settings.payTo} booking={toPay} guest back={back} error={typeof sp.payError === "string" ? sp.payError : undefined}
+            pending={toPay.pending} cantPayAt={toPay.cantPayAt} holdUntil={toPay.payHoldUntil} />
         )}
-        <p style={{ margin: 0, lineHeight: 1.5 }}>{t(payNow ? "guestBodyPay" : "guestBody", { email })}</p>
+        <p style={{ margin: 0, lineHeight: 1.5 }}>
+          {toPay?.pending ? t("guestPendingBody", { time: toPay.payHoldUntil ? formatTime(toPay.payHoldUntil, locale) : "", email }) : t(payNow ? "guestBodyPay" : "guestBody", { email })}
+        </p>
         <HomeScreenTip />
         <Link className="btn" href={`/login?next=${encodeURIComponent("/bookings")}`} style={{ marginTop: "auto" }}>{t("logInToSee")}</Link>
         <Link className="link-center" href="/classes">{t("bookAnother")}</Link>

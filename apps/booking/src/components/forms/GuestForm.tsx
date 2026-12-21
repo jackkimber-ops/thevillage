@@ -10,7 +10,7 @@ import { keepValues } from "@/lib/keep-values";
 import { clearDraft, contactOf, useDraft, useDraftForm, type Draft } from "@/lib/draft";
 import { thisMonthVn } from "@/lib/time";
 
-type Props = { sessionId: string; needsChild: boolean; cutoffTime: string };
+type Props = { sessionId: string; needsChild: boolean; cutoffTime: string; payFirst?: boolean };
 
 // One draft for every class, so name, phone and children carry over if they look at another session.
 const DRAFT = "guest";
@@ -20,7 +20,7 @@ export function GuestForm(props: Props) {
   return <GuestFormFields key={draft ? "draft" : "new"} draft={draft} {...props} />;
 }
 
-function GuestFormFields({ sessionId, needsChild, cutoffTime, draft }: Props & { draft: Draft | null }) {
+function GuestFormFields({ sessionId, needsChild, cutoffTime, payFirst, draft }: Props & { draft: Draft | null }) {
   const t = useTranslations("guest");
   const d = useTranslations("details");
   const [state, action, pending] = useActionState(guestBookAction, undefined);
@@ -56,7 +56,7 @@ function GuestFormFields({ sessionId, needsChild, cutoffTime, draft }: Props & {
         </button>
       )}
       <ErrorText code={state?.error} />
-      <button className="btn" type="submit" disabled={pending}>{t("submit")}</button>
+      <button className="btn" type="submit" disabled={pending}>{payFirst ? t("submitPay") : t("submit")}</button>
       <p className="muted small" style={{ margin: 0, lineHeight: 1.45 }}>
         {t.rich("smallPrint", { time: cutoffTime, privacy: (c) => <Link href="/privacy">{c}</Link>, terms: (c) => <Link href="/terms">{c}</Link> })}
       </p>

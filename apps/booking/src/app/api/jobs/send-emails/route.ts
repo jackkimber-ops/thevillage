@@ -18,7 +18,7 @@ function authorised(request: Request) {
 
 type Claimed = {
   id: number; kind: EmailKind | "staff_alert" | "instructor_session_moved" | "low_signups" | "daily_summary";
-  payload: { old_starts_at?: string; reason?: string; late?: boolean; credit_back?: boolean; first?: boolean; booked?: number; day?: string; min?: number; classes?: unknown[]; studio?: boolean; activity?: unknown[]; tomorrow?: unknown[]; event?: string; source?: string; by?: string | null };
+  payload: { old_starts_at?: string; reason?: string; late?: boolean; credit_back?: boolean; first?: boolean; booked?: number; day?: string; min?: number; classes?: unknown[]; studio?: boolean; activity?: unknown[]; tomorrow?: unknown[]; event?: string; source?: string; by?: string | null; says_paid?: boolean; reference?: string; hold_until?: string };
   staff_email: string | null; staff_name: string | null;
   email: string | null; language: "en" | "vi"; full_name: string; phone: string | null; preferred_contact: "whatsapp" | "zalo" | "call";
   first_name: string; session_title: string; session_kind: SessionKind; starts_at: string; ends_at: string; child_names: string[];
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
   const settings: StudioSettings = {
     name: s.name, address: s.address, openingHours: s.opening_hours, openingHoursVi: s.opening_hours_vi ?? s.opening_hours, contactEmail: s.contact_email, contactPhone: s.contact_phone,
     whatsappUrl: s.whatsapp_url, zaloUrl: s.zalo_url, messengerUrl: s.messenger_url, facebookUrl: s.facebook_url,
-    instagramUrl: s.instagram_url, mapsUrl: s.maps_url, cancelCutoffTime: String(s.cancel_cutoff_time).slice(0, 5), bookingWindowDays: 31, hireMaxGroup: s.hire_max_group ?? 15, placesHintAt: s.places_hint_at ?? 3, payTo: null,
+    instagramUrl: s.instagram_url, mapsUrl: s.maps_url, cancelCutoffTime: String(s.cancel_cutoff_time).slice(0, 5), bookingWindowDays: 31, hireMaxGroup: s.hire_max_group ?? 15, placesHintAt: s.places_hint_at ?? 3, payFirstNewCustomers: s.pay_first_new_customers ?? false, payHoldMinutes: s.pay_hold_minutes ?? 30, payTo: null,
   };
 
   const { data, error } = await db.rpc("claim_notifications", { p_limit: 25 });
@@ -125,11 +125,13 @@ export async function POST(request: Request) {
     if (n.kind === "staff_alert") {
       try {
         const email = await renderStaffAlert({
-          event: (n.payload?.event as "booked" | "cancelled" | "late_cancelled" | undefined) ?? "booked",
+          event: (n.payload?.event as "booked" | "cancelled" | "late_cancelled" | "cant_pay" | undefined) ?? "booked",
           first: Boolean(n.payload?.first), fullName: n.full_name, phone: n.phone, preferredContact: n.preferred_contact, email: n.email,
           title: n.session_title, startsAt: n.starts_at, unpaid: n.unpaid, amountDueVnd: Number(n.amount_due_vnd), credits: n.credits,
           packName: n.pack_name, freeTrial: n.free_trial, childNames: n.child_names ?? [], source: n.payload?.source ?? null,
-          by: n.payload?.by ?? null, creditBack: Boolean(n.payload?.credit_back), reason: n.payload?.reason ?? null, staffUrl: staffUrlFor(appUrl),
+          by: n.payload?.by ?? null, creditBack: Boolean(n.payload?.credit_back), reason: n.payload?.reason ?? null,
+          saysPaid: Boolean(n.payload?.says_paid), reference: n.payload?.reference ?? null, holdUntil: n.payload?.hold_until ?? null,
+          staffUrl: staffUrlFor(appUrl),
         });
         const res = await mail.send({ from, to: alertTo, subject: email.subject, html: email.html, text: email.text }, { idempotencyKey: `notification-${n.id}` });
         if (res.error) throw new Error(res.error.message);
@@ -146,7 +148,7 @@ export async function POST(request: Request) {
       startsAt: n.starts_at, endsAt: n.ends_at, childNames: n.child_names ?? [], parents: n.parents, credits: n.credits,
       packName: n.pack_name, unpaid: n.unpaid, amountDueVnd: Number(n.amount_due_vnd), freeTrial: n.free_trial,
       cancelCutoff: n.cancel_cutoff, oldStartsAt: n.payload?.old_starts_at ?? null, reason: n.payload?.reason ?? null,
-      late: Boolean(n.payload?.late), creditBack: Boolean(n.payload?.credit_back), appUrl, settings,
+      late: Boolean(n.payload?.late), saysPaid: Boolean(n.payload?.says_paid), creditBack: Boolean(n.payload?.credit_back), appUrl, settings,
     };
     try {
       const email = await renderEmail(d);

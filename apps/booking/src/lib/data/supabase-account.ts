@@ -41,6 +41,14 @@ export async function saysPaidAt(supabase: Client, ids: string[]): Promise<Map<s
   return new Map((data ?? []).map((x) => [x.id as string, x.says_paid_at as string]));
 }
 
+/** Change #66: how long a held booking is held, and whether they asked the studio for help (none before the migration). */
+export async function holdInfo(supabase: Client, ids: string[]): Promise<Map<string, { payHoldUntil: string | null; cantPayAt: string | null }>> {
+  if (ids.length === 0) return new Map();
+  const { data, error } = await supabase.from("bookings").select("id, pay_hold_until, cant_pay_at").in("id", ids);
+  if (error) return new Map();
+  return new Map((data ?? []).map((x) => [x.id as string, { payHoldUntil: x.pay_hold_until as string | null, cantPayAt: x.cant_pay_at as string | null }]));
+}
+
 /** A guest who booked with this email sees those bookings as soon as they log in (C15). */
 export async function linkGuestRecord(supabase: Client) {
   const { error } = await supabase.rpc("link_my_customer");
@@ -171,6 +179,7 @@ export const supabaseAccount: Account = {
     };
     const rows = (data ?? []) as unknown as Row[];
     const said = await saysPaidAt(supabase, rows.filter((b) => b.unpaid && b.paid_at === null).map((b) => b.id));
+    const held = await holdInfo(supabase, rows.filter((b) => b.status === "pending_payment").map((b) => b.id));
     return rows.map((b) => ({
       id: b.id,
       status: b.status,
@@ -187,6 +196,8 @@ export const supabaseAccount: Account = {
       amountDueVnd: Number(b.amount_due_vnd),
       freeTrial: b.free_trial,
       saysPaidAt: said.get(b.id) ?? null,
+      payHoldUntil: held.get(b.id)?.payHoldUntil ?? null,
+      cantPayAt: held.get(b.id)?.cantPayAt ?? null,
     }));
   },
 
@@ -228,18 +239,31 @@ export const supabaseAccount: Account = {
     if (!/^[0-9a-f-]{36}$/i.test(bookingId)) return null;
     const { data, error } = await createAdminClient()
       .from("bookings")
-      .select("id, amount_due_vnd, says_paid_at, sessions!inner(title, starts_at, ends_at)")
-      .eq("id", bookingId).eq("source", "guest").eq("status", "booked").eq("unpaid", true).is("paid_at", null)
+      .select("id, status, amount_due_vnd, says_paid_at, pay_hold_until, cant_pay_at, sessions!inner(title, starts_at, ends_at)")
+      .eq("id", bookingId).eq("source", "guest").in("status", ["booked", "pending_payment"]).eq("unpaid", true).is("paid_at", null)
       .maybeSingle();
     if (error || !data) return null; // includes a database without change #64 yet: no QR, nothing breaks
     const s = data.sessions as unknown as { title: string; starts_at: string; ends_at: string };
     if (new Date(s.ends_at) <= new Date()) return null;
-    return { id: data.id, title: s.title, startsAt: s.starts_at, endsAt: s.ends_at, amountDueVnd: Number(data.amount_due_vnd), saysPaidAt: data.says_paid_at };
+    return { id: data.id, title: s.title, startsAt: s.starts_at, endsAt: s.ends_at, amountDueVnd: Number(data.amount_due_vnd), saysPaidAt: data.says_paid_at,
+      pending: data.status === "pending_payment", payHoldUntil: data.pay_hold_until, cantPayAt: data.cant_pay_at };
   },
 
   async guestSayPaid(bookingId) {
     const { error } = await createAdminClient().rpc("guest_say_paid", { p_booking_id: bookingId });
     check(error);
+  },
+  async sayCantPay(bookingId) {
+    const { error } = await (await createClient()).rpc("say_cant_pay", { p_booking_id: bookingId });
+    check(error);
+  },
+  async guestSayCantPay(bookingId) {
+    const { error } = await createAdminClient().rpc("guest_say_cant_pay", { p_booking_id: bookingId });
+    check(error);
+  },
+  async willPayFirst(sessionId) {
+    const { data, error } = await (await createClient()).rpc("will_pay_first", { p_session_id: sessionId });
+    return !error && data === true; // a database without change #66 yet: no
   },
 
   async packsOnSale() {

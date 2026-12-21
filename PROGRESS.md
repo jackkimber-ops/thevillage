@@ -11,6 +11,10 @@
 - 21 Oct: **visual style v1**: a style sheet plus 5 key screens in the brand (login, timetable, confirm a class, staff dashboard, website top), as a new row at the bottom of the preview canvas.
 - 21 Oct: owners approved the visual style ("design looks good"). **Designs v2:** brand style applied to all 29 screens.
 
+## Update (21 Dec): new customers pay by QR to confirm
+
+- **Pay to confirm** (change #66, migrations `20261221000001`, `20261221000002`; on a PR, **not live yet**). New customers (never had a payment recorded, no pack) get a held place, confirmed when they pay by QR and tap "I've paid"; held 30 min then released automatically; "Can't pay by QR? Contact us" holds it until 2 h before the class and emails hello@ and tops the get-in-touch list (manager can record payment and confirm, confirm as pay on the day, or release). Open Play exempt in the last hour. Setting in Settings → pay by QR. Needs Jack's/owners' check of the Vietnamese wording. A real guarantee of payment would need an automatic bank-feed service (SePay/Casso/payOS): not started, needs the owners' go-ahead (account and fee).
+
 ## Update (29 Nov): pay by QR, last-minute classes, Open Play as a drop-in
 
 - **Pay a drop-in by QR** (change #64, PR #95, migration `20261129000002_pay_by_qr`; **live**). After booking a class (450,000 ₫) or an Open Play drop-in (150,000 ₫ per child), "you're booked" asks the customer to confirm by paying now with a VietQR code (amount and a reference like "VILLAGE 3F9A2C" filled in); "QR not working?" says cash on the day is fine. The account (Techcombank, "HO KINH DOANH THE VILLAGE") is set in Settings → pay by QR (managers can change or switch it off; data file `20261129-pay-by-qr-account.sql`). "I've paid" only flags the booking: **no payment is recorded until a manager checks the bank**.

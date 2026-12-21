@@ -127,41 +127,61 @@ test("book a class with a pack, then cancel it and get the credit back", async (
   await expect(page.locator(".big-number")).toHaveText("10");
 });
 
-test("without a pack the booking is pay on the day", async ({ page }) => {
+test("change #66: a new customer without a pack pays by QR to confirm the place", async ({ page }) => {
   await logIn(page, uniqueEmail());
   await fillDetails(page);
   await openBookableClass(page);
   await expect(page.locator(".pay-box")).toContainText("450,000 ₫");
-  await page.getByRole("button", { name: "Confirm booking" }).click();
-  // Change #64: with the studio's QR set up, they're asked to pay now (cash on the day still fine).
-  await expect(page.getByText("Confirm your booking by paying now")).toBeVisible();
+  await expect(page.locator(".pay-box")).toContainText("You'll pay by QR on the next step to confirm your place.");
+  await expect(page.locator(".pay-box")).not.toContainText("Pay on the day");
+  await page.getByRole("button", { name: "Continue to payment" }).click();
+  // Held, not confirmed: no cash option, only the QR or "Contact us".
+  await expect(page.getByRole("heading", { name: /one more step/ })).toBeVisible();
+  await expect(page.getByText("Pay to confirm your place")).toBeVisible();
+  await expect(page.getByRole("button", { name: /QR not working/ })).toHaveCount(0);
   await page.goto("/bookings");
   await expect(page.locator(".booking-row")).toContainText("450,000 ₫");
-  await expect(page.locator(".booking-row")).toContainText("Pay on the day");
+  await expect(page.locator(".booking-row")).toContainText("Pay to confirm");
   await page.getByRole("link", { name: "Pay now by QR" }).click();
   await expect(page.getByRole("img", { name: /QR code to pay 450,000 ₫/ })).toBeVisible();
+  // "I've paid" confirms the place.
+  await page.getByRole("button", { name: "I've paid" }).click();
+  await page.goto("/bookings");
+  await expect(page.locator(".booking-row")).not.toContainText("Pay to confirm");
+  await expect(page.locator(".booking-row")).toContainText("Payment sent");
+});
+
+test("change #66: can't pay by QR? Contact us holds the place and tells the studio", async ({ page }) => {
+  await logIn(page, uniqueEmail());
+  await fillDetails(page);
+  await openBookableClass(page);
+  await page.getByRole("button", { name: "Continue to payment" }).click();
+  await page.getByRole("button", { name: "Can't pay by QR? Contact us" }).click();
+  await expect(page.getByText(/We'll message you soon to sort out payment/)).toBeVisible();
+  await page.goto("/bookings");
+  await expect(page.locator(".booking-row")).toContainText("We'll be in touch");
 });
 
 test("open play: add a child, 150,000 per child", async ({ page }) => {
   await logIn(page, uniqueEmail());
   await fillDetails(page);
   await openBookableClass(page, "open-play");
-  await expect(page.getByRole("button", { name: "Confirm booking" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /Confirm booking|Continue to payment/ })).toBeDisabled();
   await page.getByLabel("Child's name").fill("Bao");
   await page.getByLabel("Month and year of birth").fill("2025-01");
   await page.getByRole("button", { name: "Add child" }).click();
   await page.getByLabel(/Bao/).check();
   await expect(page.locator(".pay-box")).toContainText("150,000 ₫");
-  // Change #64: Open Play is paid in advance by QR like a class (cash on the day still fine).
-  await expect(page.locator(".pay-box")).toContainText("Pay now by QR after booking");
-  await page.getByRole("button", { name: "Confirm booking" }).click();
+  // Changes #64 and #66: Open Play ahead of time is paid by QR to confirm, like a class.
+  await expect(page.locator(".pay-box")).toContainText("You'll pay by QR on the next step to confirm your place.");
+  await page.getByRole("button", { name: "Continue to payment" }).click();
   await expect(page.getByText("You + Bao")).toBeVisible();
-  await expect(page.getByText("Confirm your booking by paying now")).toBeVisible();
+  await expect(page.getByText("Pay to confirm your place")).toBeVisible();
   await page.getByRole("link", { name: "Pay now by QR" }).or(page.getByRole("button", { name: "Pay now by QR" })).first().click();
   await expect(page.getByRole("img", { name: /QR code to pay 150,000 ₫/ })).toBeVisible();
 });
 
-test("book as a guest: one pay-on-the-day booking at a time", async ({ page }) => {
+test("book as a guest: one unconfirmed booking at a time", async ({ page }) => {
   const email = uniqueEmail();
   const guestBook = async () => {
     await openBookableClass(page);
@@ -169,10 +189,10 @@ test("book as a guest: one pay-on-the-day booking at a time", async ({ page }) =
     await page.getByLabel("Your name").fill("Linh Tran");
     await page.getByLabel("Mobile number").fill("0901234567");
     await page.getByLabel("Email").fill(email);
-    await page.getByRole("button", { name: "Book, pay on the day" }).click();
+    await page.getByRole("button", { name: "Continue to payment" }).click();
   };
   await guestBook();
-  await expect(page.getByRole("heading", { name: "you're booked" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "one more step" })).toBeVisible();
   await expect(page.getByText(email)).toBeVisible();
   await page.goto("/classes?filter=classes");
   await nextWeek(page);
@@ -183,7 +203,7 @@ test("book as a guest: one pay-on-the-day booking at a time", async ({ page }) =
   await page.getByLabel("Your name").fill("Linh Tran");
   await page.getByLabel("Mobile number").fill("0901234567");
   await page.getByLabel("Email").fill(email);
-  await page.getByRole("button", { name: "Book, pay on the day" }).click();
+  await page.getByRole("button", { name: "Continue to payment" }).click();
   await expect(page.locator(".error-text")).toContainText("You already have a booking to pay on the day");
   // An error never wipes what was typed.
   await expect(page.getByLabel("Your name")).toHaveValue("Linh Tran");

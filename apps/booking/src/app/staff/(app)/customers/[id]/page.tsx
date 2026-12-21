@@ -13,7 +13,7 @@ import { SaysPaid } from "@/components/staff/SaysPaid";
 
 const CONTACT = { whatsapp: "WhatsApp", zalo: "Zalo", call: "Call" } as const;
 const OUTCOME = { contacted: "Contacted", no_answer: "No answer", undone: "Contacted undone, back on the list" } as const;
-const STATUS: Record<string, string> = { booked: "Booked", attended: "Attended", no_show: "No-show", cancelled: "Cancelled", late_cancelled: "Late cancellation" };
+const STATUS: Record<string, string> = { pending_payment: "Waiting for payment", booked: "Booked", attended: "Attended", no_show: "No-show", cancelled: "Cancelled", late_cancelled: "Late cancellation" };
 
 // "Pack sold and payment recorded. Core & Cuddle (Mon 16 Nov) counted in it: 9 of 10 credits left." (change #40)
 function soldMessage(c: NonNullable<Awaited<ReturnType<ReturnType<typeof staffApi>["customer"]>>>, packId: string, lead = "Pack sold and payment recorded") {

@@ -17,6 +17,8 @@ type Props = {
   dropInVnd: number | null;
   /** Change #64: the studio's QR is set up, so drop-ins are asked to pay now after booking. */
   qrSetUp?: boolean;
+  /** Change #66: this customer is new, so the place is held and confirmed by paying by QR on the next step. */
+  payFirst?: boolean;
   cutoffText: string;
   afterCutoff: boolean;
   back: string;
@@ -91,9 +93,9 @@ export function BookForm(p: Props) {
         </div>
       ) : p.dropInVnd !== null && (needed > 0 || p.kind === "workshop") ? (
         <div className="card pay-box">
-          {!p.qrSetUp && <span className="tag tag-pay">{t("payOnTheDay")}</span>}
+          {!p.qrSetUp && !p.payFirst && <span className="tag tag-pay">{t("payOnTheDay")}</span>}
           <strong>{formatVnd(p.dropInVnd * Math.max(openPlay ? chosen.length : 1, 1), locale)}</strong>
-          <span className="muted small">{p.qrSetUp ? t("payHowQr") : t("payHow")}</span>
+          <span className="muted small">{p.payFirst ? t("payFirst") : p.qrSetUp ? t("payHowQr") : t("payHow")}</span>
         </div>
       ) : null}
 
@@ -105,7 +107,7 @@ export function BookForm(p: Props) {
 
       <ErrorText code={state?.error} />
       <button form="book" type="submit" className="btn" style={{ marginTop: "auto" }} disabled={pending || (openPlay && chosen.length === 0)}>
-        {t("confirm")}
+        {p.payFirst && !(needed > 0 && pack) ? t("continueToPay") : t("confirm")}
       </button>
     </main>
   );

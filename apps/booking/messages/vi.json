@@ -216,7 +216,9 @@
     "cantCancel": "Không thể huỷ chỗ này trực tuyến.",
     "messageIfChange": "Hãy nhắn cho chúng tôi nếu bạn thay đổi kế hoạch.",
     "confirm": "Xác nhận đặt chỗ",
-    "payHowQr": "Thanh toán bằng QR sau khi đặt, hoặc tiền mặt vào hôm đó."
+    "payHowQr": "Thanh toán bằng QR sau khi đặt, hoặc tiền mặt vào hôm đó.",
+    "payFirst": "Bạn sẽ thanh toán bằng QR ở bước tiếp theo để xác nhận chỗ.",
+    "continueToPay": "Tiếp tục thanh toán"
   },
   "guest": {
     "payOnTheDay": "Trả tại studio",
@@ -229,7 +231,9 @@
     "submit": "Đặt chỗ, trả tại studio",
     "smallPrint": "Chúng tôi sẽ liên hệ trước buổi đầu tiên để chào bạn. Huỷ miễn phí trước {time} tối hôm trước. Khi đặt chỗ, bạn đồng ý với <privacy>chính sách bảo mật</privacy> và <terms>điều khoản huỷ</terms>.",
     "removeChildN": "Xoá bé {n}",
-    "payHowQr": "Thanh toán bằng QR sau khi đặt, hoặc tiền mặt vào hôm đó."
+    "payHowQr": "Thanh toán bằng QR sau khi đặt, hoặc tiền mặt vào hôm đó.",
+    "payFirst": "Bạn sẽ thanh toán bằng QR ở bước tiếp theo để xác nhận chỗ.",
+    "submitPay": "Tiếp tục thanh toán"
   },
   "booked": {
     "you": "Bạn",
@@ -248,7 +252,11 @@
     "addToGoogle": "Thêm vào Google Lịch",
     "addToApple": "Thêm vào Lịch Apple",
     "calendarDetails": "Lịch đặt của bạn tại The Village. Xem hoặc huỷ tại {url}",
-    "guestBodyPay": "Chúng tôi sẽ gửi chi tiết tới {email} và liên hệ trước buổi đầu tiên."
+    "guestBodyPay": "Chúng tôi sẽ gửi chi tiết tới {email} và liên hệ trước buổi đầu tiên.",
+    "pendingTitle": "còn một bước nữa, {name}",
+    "guestPendingTitle": "còn một bước nữa",
+    "pendingBody": "Chỗ của bạn chưa được xác nhận cho đến khi bạn thanh toán. Chúng tôi giữ chỗ đến {time}.",
+    "guestPendingBody": "Chúng tôi giữ chỗ cho bạn đến {time}. Sau khi bạn thanh toán, chúng tôi sẽ gửi email xác nhận đến {email}."
   },
   "bookings": {
     "title": "lịch đã đặt",
@@ -265,10 +273,13 @@
       "attended": "Đã tham gia",
       "no_show": "Vắng mặt",
       "cancelled": "Đã huỷ",
-      "late_cancelled": "Huỷ muộn"
+      "late_cancelled": "Huỷ muộn",
+      "pending_payment": "Chờ thanh toán"
     },
     "payNow": "Thanh toán bằng QR",
-    "paymentSent": "Đã gửi thanh toán"
+    "paymentSent": "Đã gửi thanh toán",
+    "pendingTag": "Thanh toán để xác nhận",
+    "contactSoon": "Chúng tôi sẽ liên hệ để sắp xếp thanh toán."
   },
   "cancel": {
     "title": "huỷ chỗ này?",
@@ -383,6 +394,11 @@
     "sentBody": "Cảm ơn bạn! Chúng tôi sẽ kiểm tra và đánh dấu đã thanh toán. Hẹn gặp bạn!",
     "cashTitle": "Không sao cả!",
     "cashBody": "Chúng tôi nhận cả tiền mặt. Bạn chỉ cần trả {amount} khi đến. Hẹn gặp bạn vào {day}!",
-    "qrAfterAll": "Vẫn thanh toán bằng QR"
+    "qrAfterAll": "Vẫn thanh toán bằng QR",
+    "askTitleRequired": "Thanh toán để xác nhận chỗ của bạn",
+    "askBodyRequired": "{amount} · chúng tôi giữ chỗ cho bạn đến {time}",
+    "contactUs": "Không thanh toán bằng QR được? Liên hệ chúng tôi",
+    "contactTag": "Chúng tôi sẽ liên hệ",
+    "contactBody": "Cảm ơn bạn! Chúng tôi sẽ nhắn cho bạn sớm để sắp xếp thanh toán. Chúng tôi giữ chỗ cho bạn đến {time}."
   }
 }

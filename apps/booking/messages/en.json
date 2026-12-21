@@ -215,7 +215,9 @@
     "cantCancel": "This booking can't be cancelled online.",
     "messageIfChange": "Message us if your plans change.",
     "confirm": "Confirm booking",
-    "payHowQr": "Pay now by QR after booking, or cash on the day."
+    "payHowQr": "Pay now by QR after booking, or cash on the day.",
+    "payFirst": "You'll pay by QR on the next step to confirm your place.",
+    "continueToPay": "Continue to payment"
   },
   "guest": {
     "payOnTheDay": "Pay on the day",
@@ -228,7 +230,9 @@
     "submit": "Book, pay on the day",
     "smallPrint": "We'll get in touch before your first visit to say hello. Free cancellation until {time} the evening before. By booking you agree to our <privacy>privacy policy</privacy> and <terms>cancellation terms</terms>.",
     "removeChildN": "Remove child {n}",
-    "payHowQr": "Pay now by QR after booking, or cash on the day."
+    "payHowQr": "Pay now by QR after booking, or cash on the day.",
+    "payFirst": "You'll pay by QR on the next step to confirm your place.",
+    "submitPay": "Continue to payment"
   },
   "booked": {
     "you": "You",
@@ -247,7 +251,11 @@
     "addToGoogle": "Add to Google Calendar",
     "addToApple": "Add to Apple Calendar",
     "calendarDetails": "Your booking at The Village. See or cancel it at {url}",
-    "guestBodyPay": "We'll send the details to {email} and get in touch before your first visit."
+    "guestBodyPay": "We'll send the details to {email} and get in touch before your first visit.",
+    "pendingTitle": "one more step, {name}",
+    "guestPendingTitle": "one more step",
+    "pendingBody": "Your place isn't confirmed until you pay. We're holding it until {time}.",
+    "guestPendingBody": "We're holding your place until {time}. Once you've paid we'll email your confirmation to {email}."
   },
   "bookings": {
     "title": "my bookings",
@@ -264,10 +272,13 @@
       "attended": "Attended",
       "no_show": "Missed",
       "cancelled": "Cancelled",
-      "late_cancelled": "Cancelled late"
+      "late_cancelled": "Cancelled late",
+      "pending_payment": "Waiting for payment"
     },
     "payNow": "Pay now by QR",
-    "paymentSent": "Payment sent"
+    "paymentSent": "Payment sent",
+    "pendingTag": "Pay to confirm",
+    "contactSoon": "We'll be in touch to arrange payment."
   },
   "cancel": {
     "title": "cancel this booking?",
@@ -382,6 +393,11 @@
     "sentBody": "Thank you! We'll check it and mark your booking as paid. See you soon.",
     "cashTitle": "No worries!",
     "cashBody": "We take cash too. Just pay {amount} when you arrive. See you on {day}!",
-    "qrAfterAll": "Pay by QR after all"
+    "qrAfterAll": "Pay by QR after all",
+    "askTitleRequired": "Pay to confirm your place",
+    "askBodyRequired": "{amount} · we're holding your place until {time}",
+    "contactUs": "Can't pay by QR? Contact us",
+    "contactTag": "We'll be in touch",
+    "contactBody": "Thanks! We'll message you soon to sort out payment. We're holding your place until {time}."
   }
 }

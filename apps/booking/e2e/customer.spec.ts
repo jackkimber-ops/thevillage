@@ -276,16 +276,16 @@ test("change #64: an Open Play drop-in as a guest is asked to pay 150,000 by QR 
   await page.getByRole("button", { name: "Zalo" }).click();
   await page.getByLabel("Email").fill(`play${Date.now()}@example.com`);
   await page.getByLabel(/Child's name|Name of your child|Child.*name/i).first().fill("Bao");
-  await expect(page.getByText("Pay now by QR after booking, or cash on the day.")).toBeVisible();
-  await page.getByRole("button", { name: /^Book/ }).click();
-  await expect(page.getByRole("heading", { name: "you're booked" })).toBeVisible();
-  await expect(page.getByText("Confirm your booking by paying now")).toBeVisible();
-  await expect(page.getByText(/150,000 ₫ · takes a minute/)).toBeVisible();
+  await expect(page.getByText("You'll pay by QR on the next step to confirm your place.")).toBeVisible();
+  await page.getByRole("button", { name: /^(Book|Continue to payment)/ }).click();
+  await expect(page.getByRole("heading", { name: "one more step" })).toBeVisible();
+  await expect(page.getByText("Pay to confirm your place")).toBeVisible();
+  await expect(page.getByText(/150,000 ₫ · we're holding your place/)).toBeVisible();
   await page.getByRole("button", { name: "Pay now by QR" }).click();
   await expect(page.getByRole("img", { name: /QR code to pay 150,000 ₫ to Vietcombank/ })).toBeVisible();
 });
 
-test("change #64: after booking a drop-in, pay now by QR, or cash on the day; staff see 'says paid, not checked yet'", async ({ page, browser }) => {
+test("change #64/#66: a new guest pays by QR to confirm; staff see 'says paid, not checked yet'", async ({ page, browser }) => {
   const name = `QR ${Date.now()}`;
   await page.goto("/classes?filter=classes");
   const thisWeek = await page.locator(".stepper strong").textContent();
@@ -298,13 +298,13 @@ test("change #64: after booking a drop-in, pay now by QR, or cash on the day; st
   await page.getByLabel("Mobile number").fill(`09${String(Date.now()).slice(-8)}`);
   await page.getByRole("button", { name: "Zalo" }).click();
   await page.getByLabel("Email").fill(`qr${Date.now()}@example.com`);
-  await page.getByRole("button", { name: "Book, pay on the day" }).click();
-  await expect(page.getByRole("heading", { name: "you're booked" })).toBeVisible();
+  await page.getByRole("button", { name: "Continue to payment" }).click();
+  await expect(page.getByRole("heading", { name: "one more step" })).toBeVisible();
 
-  // Asked to confirm by paying now; no QR? cash is fine.
-  await expect(page.getByText("Confirm your booking by paying now")).toBeVisible();
-  await page.getByRole("button", { name: "QR not working, or no Vietnamese bank account?" }).click();
-  await expect(page.getByText("We take cash too.")).toBeVisible();
+  // Change #66: a new customer has to pay to confirm. No cash option: "Contact us" instead.
+  await expect(page.getByText("Pay to confirm your place")).toBeVisible();
+  await page.getByRole("button", { name: "Can't pay by QR? Contact us" }).click();
+  await expect(page.getByText(/We'll message you soon to sort out payment/)).toBeVisible();
   // Changed their mind: the QR with the amount and reference.
   await page.getByRole("button", { name: "Pay by QR after all" }).click();
   await expect(page.getByRole("img", { name: /QR code to pay 450,000 ₫ to Vietcombank/ })).toBeVisible();

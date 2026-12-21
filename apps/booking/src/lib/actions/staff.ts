@@ -70,12 +70,17 @@ export async function savePayDetailsAction(_: StaffFormState, form: FormData): P
   const bin = str(form, "bankBin");
   const bank = BANKS.find((b) => b.bin === bin);
   try {
-    await staffApi().savePayDetails({ bankBin: bin, bankName: bank?.name ?? "", accountNumber: str(form, "accountNumber"), accountName: str(form, "accountName") });
+    await staffApi().savePayDetails({
+      bankBin: bin, bankName: bank?.name ?? "", accountNumber: str(form, "accountNumber"), accountName: str(form, "accountName"),
+      payFirstNewCustomers: str(form, "payFirst") === "on",
+    });
   } catch (e) {
     return { error: code(e) };
   }
   revalidatePath("/", "layout");
-  return { ok: str(form, "accountNumber") ? "Saved. Drop-ins are now asked to pay by QR when they book." : "QR payment switched off. Drop-ins pay on the day." };
+  return { ok: str(form, "accountNumber")
+    ? (str(form, "payFirst") === "on" ? "Saved. New customers must pay by QR to confirm a booking; everyone else is asked to." : "Saved. Drop-ins are asked to pay by QR when they book (cash on the day is fine).")
+    : "QR payment switched off. Drop-ins pay on the day." };
 }
 
 // S2 Staff page (managers).
@@ -215,6 +220,16 @@ export async function recordPaymentAction(form: FormData) {
     redirect(`${back(form, "/staff")}?error=${code(e)}`);
   }
   if (str(form, "paidFor") === "private_hire") redirect(`${back(form, "/staff")}?paid=1`);
+  revalidatePath(back(form, "/staff"));
+}
+
+// Change #66: a held booking sorted out by phone or message: confirm it as pay on the day.
+export async function confirmPendingAction(form: FormData) {
+  try {
+    await staffApi().confirmPending(str(form, "bookingId"));
+  } catch (e) {
+    redirect(`${back(form, "/staff")}?error=${code(e)}`);
+  }
   revalidatePath(back(form, "/staff"));
 }
 
